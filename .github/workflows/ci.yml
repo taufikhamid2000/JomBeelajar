@@ -1,33 +1,25 @@
 name: CI
 
-# Lint, type-check and unit tests on every push to main and on PRs.
-# The Jest run enforces the coverageThreshold in config/jest.config.mjs and
-# fails the job if coverage drops below it.
-
+# Same checks as the other Jom apps: type check, Jest, and the static web export.
 on:
   push:
     branches: [main]
-  pull_request:
+  pull_request: {}
+  workflow_dispatch: {}
 
 jobs:
-  test:
+  checks:
     runs-on: ubuntu-latest
-    env:
-      # Dummy, non-secret values so modules that read env at import time don't
-      # throw. All real network/DB boundaries are mocked in the test suite.
-      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy-anon-key-for-ci
-      JOMBEELAJAR_API_URL: https://jombeelajar-api.taufikhamid.com
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 20
-          cache: npm
+          node-version: 24
       - run: npm ci
-      - name: Lint
-        run: npx eslint .
-      - name: Type check
-        run: npx tsc --noEmit
-      - name: Unit tests (enforces coverage thresholds)
-        run: npx jest --config config/jest.config.mjs --ci
+      - run: npx tsc --noEmit
+      - run: npx jest
+      - name: Web export
+        run: npx expo export -p web
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder

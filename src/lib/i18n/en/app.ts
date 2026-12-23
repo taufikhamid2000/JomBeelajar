@@ -1,0 +1,16 @@
+export const app = {
+  title: 'App',
+  install: 'Install app',
+  installed: 'Installed on this device',
+  installTitle: 'Install JomBeelajar',
+  iosSteps: ['Tap the Share button in Safari.', 'Choose Add to Home Screen.', 'Tap Add.'],
+  androidSteps: ['Open the ⋮ menu in your browser.', 'Choose Install app or Add to Home screen.'],
+  desktopSteps: ['Click the install icon in the address bar (Chrome or Edge).', 'Choose Install.'],
+  safariMacSteps: ['In the menu bar, choose File.', 'Choose Add to Dock.'],
+  done: 'Done',
+  checkUpdates: 'Check for updates',
+  updateReady: 'A new version is ready.',
+  refresh: 'Refresh',
+  latest: 'You have the latest version',
+  checkFailed: "Couldn't check",
+};

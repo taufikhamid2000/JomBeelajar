@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "JomBeelajar",
+    "slug": "jombeelajar",
+    "scheme": "jombeelajar",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#15130c",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.taufikhamid.jombeelajar"
+    },
+    "android": {
+      "package": "com.taufikhamid.jombeelajar",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#eab308",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/favicon.png",
+      "name": "JomBeelajar",
+      "shortName": "JomBeelajar",
+      "description": "Quizzes, streaks and leaderboards for Malaysian SPM students",
+      "themeColor": "#eab308",
+      "backgroundColor": "#15130c"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#15130c"
+        }
+      ],
+      "expo-localization"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

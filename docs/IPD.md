@@ -10,29 +10,28 @@
 - [x] Quiz authoring, moderator verification, audit comments
 - [x] Leaderboards (students, schools), school pages, profiles
 - [x] Career guidance and education pathway pages
-- [x] Rewards claim flow
+- [x] Rewards page (claims closed)
+- [x] Moved from Next.js to the shared Jom Expo stack and design, in English and Bahasa Melayu (2026-12-24)
 - [x] Admin panel (content, quizzes, users, achievements, schools, logs)
 - [x] Jom ID shared session (`.taufikhamid.com`) and `jomid_joined_jombeelajar()`
-- [x] CI: lint, Jest, Playwright smoke; keepalive cron for the API
+- [x] CI: type check, Jest, web export, Playwright smoke; keepalive cron for the API
 - [x] 8s fail-fast API timeout ("Fail fast when the API is cold-starting")
-- [x] Architecture doc, README refresh, screenshots
 - [x] Docs (PRD, TRD, AFD, DBD, BSD, IPD)
 
 ## Next (suggested order) `TODO: confirm`
-1. **Re-check Vercel function timeouts** now the 8s fail-fast is in: confirm cold-start requests fail cleanly and the UI shows a useful retry state.
+1. **Limit what people can change on their own `user_profiles` row** (today `xp` and `school_role` too), and let admins moderate comments, quizzes and accounts. Needs a migration.
 2. **Make the API reliably awake:** consider a second pinger (e.g. an external uptime monitor) or a paid Render plan; the GitHub cron alone is unreliable.
 3. **Capture the `edubridge` schema** (and columns such as quizzes difficulty/is_public, rewards tables) in migrations or a baseline so a fresh database can be rebuilt.
 4. **Signed-in E2E:** set `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` in CI so the dashboard and profile specs run.
-5. **Tidy `package.json` scripts** (several `build:*` variants, `migrate:app-router`). `TODO: confirm` which are still needed.
-6. **Reconcile docs:** stale material under `docs/archive/`; check `docs/database/` against the live schema.
-7. **Accessibility and localisation review.**
+5. **Decide on rewards and contributions:** both need tables before claims and suggestions can be saved.
+6. **Reconcile docs:** stale material under `docs/archive/`; `docs/archive/nextjs/` describes the old app; check `docs/database/` against the live schema.
+7. **Accessibility review.**
 
 ## Backlog / ideas
 `TODO: confirm`
 
 ## Definition of done
-- `npm run build` passes (type check) and `npm run lint` is clean.
-- `npm test` passes; `npm run test:e2e` run when touching routes or auth.
+- `npx tsc --noEmit`, `npx jest` and `npx expo export -p web` pass.
 - Schema changes: idempotent migration in `supabase/migrations`, RLS policy, and the API repo updated if endpoints change.
 - Docs updated when a change makes them wrong.
 - Commit straight to `main`.

@@ -1,0 +1,9 @@
+# JomBeelajar
+
+> JomBeelajar is a free learning web app for Malaysian Form 4 and Form 5 (SPM) students: short quizzes by subject, chapter and topic, with XP, streaks, and student and school leaderboards. It also has SPM career guidance and education pathway guides. Anyone can play as a guest; saving scores needs a Jom ID. An independent project by Taufik Hamid and one of the Jom apps, which share a single Jom ID sign-in.
+
+- [Courses](https://jombeelajar.taufikhamid.com/dashboard)
+- [Leaderboard](https://jombeelajar.taufikhamid.com/leaderboard)
+- [Career guidance](https://jombeelajar.taufikhamid.com/career-guidance)
+- [Education pathway](https://jombeelajar.taufikhamid.com/education-pathway)
+- [About](https://jombeelajar.taufikhamid.com/about)

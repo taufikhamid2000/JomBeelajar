@@ -1,69 +1,116 @@
-import { test, expect, type Page } from '@playwright/test';
-import { login, hasTestCredentials } from './login';
+import { expect, test as base, type Page } from '@playwright/test';
+import { hasTestCredentials, login, seen } from './login';
 
-// Smoke coverage only: every page loads (HTTP < 400) without an uncaught
-// page error or one of the app's error boundaries rendering. It exists to
-// catch a page crashing at render time — something `next build`'s type
-// check can't see — not to verify feature behaviour.
+/** Every page renders without a thrown error, at laptop and phone width, against the live quiz server. */
+const test = base.extend<{ clean: void }>({
+  clean: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await use();
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
 
-// Text rendered by src/app/(app)/error.tsx, src/app/(app)/dashboard/error.tsx
-// and src/components/ErrorBoundary.tsx.
-const ERROR_BOUNDARY_TEXT = /something went wrong/i;
+// The quiz server sleeps when idle, so the first data can take a while.
+const SLOW = { timeout: 45_000 };
+test.setTimeout(120_000);
 
-const PUBLIC_PAGES = [
-  '/',
-  '/about',
-  '/auth',
-  '/privacy',
-  '/terms',
-  '/api-docs',
-  '/leaderboard',
-  '/leaderboard/schools',
-  '/career-guidance',
-  '/education-pathway',
+const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { name }).filter({ visible: true }).first();
+const noSidewaysScroll = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+const PUBLIC: [string, string | RegExp][] = [
+  ['/', 'Learn a little every day'],
+  ['/about', 'Learn a little every day'],
+  ['/auth', 'Sign in'],
+  ['/login', 'Sign in'],
+  ['/privacy', 'Privacy Policy'],
+  ['/terms', 'Terms of Service'],
+  ['/api-docs', 'Authenticating (planned)'],
+  ['/dashboard', 'Courses'],
+  ['/leaderboard', 'Leaderboard'],
+  ['/leaderboard/schools', 'Leaderboard'],
+  ['/career-guidance', 'Career guidance'],
+  ['/career-guidance/contribute', 'Suggest a career'],
+  ['/education-pathway', 'Education pathway'],
+  ['/rewards', 'Rewards'],
+  ['/settings', 'Settings'],
+  ['/more', 'More'],
 ];
 
-const AUTHENTICATED_PAGES = ['/dashboard', '/profile'];
-
-function trackPageErrors(page: Page) {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  return errors;
-}
-
-async function expectPageLoads(page: Page, path: string) {
-  const errors = trackPageErrors(page);
-  const response = await page.goto(path);
-  expect(response, `no response for ${path}`).not.toBeNull();
-  expect(response!.status(), `HTTP status for ${path}`).toBeLessThan(400);
-  // Give client components a moment to hydrate and run their mount effects
-  // (bounded: some pages keep polling, so the network may never go idle).
-  await page
-    .waitForLoadState('networkidle', { timeout: 10_000 })
-    .catch(() => {});
-  await expect(page.getByText(ERROR_BOUNDARY_TEXT)).toHaveCount(0);
-  expect(errors, `uncaught page errors on ${path}`).toEqual([]);
-}
-
-for (const path of PUBLIC_PAGES) {
-  test(`${path} loads without an error`, async ({ page }) => {
-    await expectPageLoads(page, path);
+for (const width of [1280, 375]) {
+  test.describe(`${width}px`, () => {
+    test.use({ viewport: { width, height: 800 } });
+    for (const [path, title] of PUBLIC) {
+      test(`${path} renders for guests`, async ({ page }) => {
+        await page.goto(path);
+        await expect(heading(page, title)).toBeVisible();
+        await noSidewaysScroll(page);
+      });
+    }
   });
 }
 
-test.describe('authenticated pages', () => {
-  test.skip(
-    !hasTestCredentials(),
-    'E2E_TEST_EMAIL / E2E_TEST_PASSWORD not set'
-  );
-
-  test.beforeEach(async ({ page }) => {
-    await login(page);
+for (const path of ['/profile', '/admin', '/admin/users', '/quiz/sains/abc/create']) {
+  test(`${path} sends guests to sign in`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page).toHaveURL(`/auth?redirect=${encodeURIComponent(path)}`);
+    await expect(heading(page, 'Sign in')).toBeVisible();
   });
+}
 
-  for (const path of AUTHENTICATED_PAGES) {
-    test(`${path} loads without an error`, async ({ page }) => {
-      await expectPageLoads(page, path);
-    });
-  }
+test('a guest can open a course, a topic and a random quiz', async ({ page }) => {
+  await page.goto('/dashboard');
+  await seen(page, 'course').first().click(SLOW);
+  await expect(page).toHaveURL(/\/quiz\/.+\/chapters$/);
+  await seen(page, 'chapter').first().click(SLOW);
+  await seen(page, 'topic').first().click();
+  await expect(heading(page, 'Quizzes')).toBeVisible(SLOW);
+  await page.reload();
+  await expect(heading(page, 'Quizzes')).toBeVisible(SLOW);
+
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'Random quiz' }).click(SLOW);
+  await expect(page).toHaveURL(/\/play\//, SLOW);
+  await page.getByRole('button', { name: 'Start quiz' }).click(SLOW);
+  await seen(page, 'option').first().click();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(page.getByText(/^(Correct!|Not quite|Answer saved)$/)).toBeVisible(SLOW);
+  await page.getByRole('button', { name: 'Leave quiz' }).click();
+  await page.getByRole('button', { name: 'Leave', exact: true }).click();
+  await expect(page).not.toHaveURL(/\/play\//);
+});
+
+test('career and pathway details open', async ({ page }) => {
+  await page.goto('/career-guidance');
+  await seen(page, 'career').first().click();
+  await expect(heading(page, 'Must learn')).toBeVisible();
+  await page.goto('/education-pathway');
+  await seen(page, 'pathway').first().click();
+  await expect(heading(page, /^Pre-University/)).toBeVisible();
+});
+
+test('language and theme can be switched', async ({ page }) => {
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Bahasa Melayu' }).click();
+  await expect(heading(page, 'Tetapan')).toBeVisible();
+  await page.getByRole('button', { name: 'Gelap' }).click();
+  await page.reload();
+  await expect(heading(page, 'Tetapan')).toBeVisible();
+});
+
+test.describe('signed in', () => {
+  test.skip(!hasTestCredentials(), 'E2E_TEST_EMAIL/E2E_TEST_PASSWORD not set');
+  test.beforeEach(({ page }) => login(page));
+
+  test('the dashboard and profile load, and admin stays closed', async ({ page }) => {
+    await expect(heading(page, 'Courses')).toBeVisible();
+    await page.goto('/profile');
+    await expect(page.getByText('Total XP').filter({ visible: true })).toBeVisible(SLOW);
+    await page.goto('/admin');
+    await expect(heading(page, 'No access')).toBeVisible(SLOW);
+  });
 });

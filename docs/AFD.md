@@ -1,11 +1,11 @@
 # JomBeelajar — App Flow (AFD)
 
-> Drafted from the codebase routes and `docs/ARCHITECTURE.md`.
+> Drafted from the codebase routes.
 
 ## Route map
-- **Public:** `/` (landing), `/auth` (sign-in), `/about`, `/api-docs`, `/privacy`, `/terms`, `/leaderboard`, `/leaderboard/schools`, `/schools/[id]`, `/career-guidance`, `/education-pathway`, quiz browsing and play. `TODO: confirm` exactly which pages are guest-accessible.
-- **Signed in:** `/dashboard`, `/profile`, `/profile/[userId]`, `/rewards`, `/rewards/success`, `/career-guidance/contribute`, `/quiz/[subject]/[topic]/create`, `.../[quizId]/questions`
-- **Admin:** `/admin`, `/admin/content` (+ subjects, chapters, topics, quizzes by id), `/admin/quizzes` (`all`, `pending`, `stats`, `new`, `[quizId]/audit|preview|questions`), `/admin/users`, `/admin/achievements`, `/admin/schools`, `/admin/comments`, `/admin/logs`, `/admin/settings`, `/admin/migrations`, `/admin/make-admin`
+- **Anyone:** `/` (landing for guests, courses when signed in), `/auth`, `/dashboard` (courses), quiz browsing and play, `/leaderboard`, `/leaderboard/schools`, `/schools/[id]`, `/profile/[userId]`, `/career-guidance`, `/career-guidance/contribute`, `/education-pathway`, `/rewards`, `/settings`, `/more`, `/about`, `/api-docs`, `/privacy`, `/terms`
+- **Signed in:** `/profile`, `/quiz/[subject]/[topic]/create`, `.../[quizId]/questions`. Guests are sent to `/auth?redirect=…` and come back.
+- **Staff** (moderators and teachers see the quiz review screens, moderators also content and achievements, admins everything): `/admin`, `/admin/content` (+ subjects, chapters, topics, quizzes by id), `/admin/quizzes` (`all`, `pending`, `stats`, `new`, `[quizId]/audit|preview|questions`), `/admin/users`, `/admin/achievements`, `/admin/schools`, `/admin/comments`, `/admin/logs`, `/admin/settings`, `/admin/migrations`, `/admin/make-admin`
 - **Route handlers (`/api/*`):** achievements, admin, answers, auth, dashboard, leaderboard, me, profile, questions, quiz, quizzes, quizzes-list, schools, subjects, topics, user, user-stats
 
 ## Flow 1 — Sign-in
@@ -24,7 +24,7 @@ Play: GET /api/quiz/[id] (no answer key) ──► answer a question ──► P
 Guests can play and get feedback; only signed-in users get a recorded attempt. Unverified quizzes award no XP or progress.
 
 ## Flow 3 — Progress and rewards
-Attempt scored ──► XP, level, streak, topic progress, achievements update ──► dashboard, profile, leaderboards. The rewards page checks eligibility by time frame and takes a claim with payment details. `TODO: confirm` reward rules.
+Attempt scored ──► XP, level, streak, topic progress, achievements update ──► dashboard, profile, leaderboards. The rewards page shows the tiers and which all-time ones you qualify for. Claims are closed.
 
 ## Flow 4 — Author a quiz
 `.../[topic]/create` (name, difficulty, time limit, public flag) ──► add questions and answers (author view includes `isCorrect`) ──► quiz starts unverified ──► awaits a moderator.
@@ -36,7 +36,7 @@ Admin pending list ──► preview ──► audit comments on quiz/question/a
 Leaderboard (all-time or weekly), school leaderboard, school page with stats; a profile can link a school and set visibility.
 
 ## Flow 7 — Career and pathways
-Career guidance and education pathway pages list options; users can comment and contribute.
+Career guidance and education pathway pages list options; anyone can comment. The contribution forms are previews and save nothing.
 
 ## Error handling
-Route handlers map API `404`/`403` to proper responses. An API timeout (8s) or failure surfaces as a handled error. Server logging via `src/lib/logger.ts`; `system_logs` and `admin_logs` tables. `TODO: confirm` error-boundary coverage.
+Route handlers map API `404`/`403` to proper responses. An API timeout (8s) or failure surfaces as a handled error. Screens show a retry, or a toast for a failed write; if a quiz can't be submitted the answers stay on screen.

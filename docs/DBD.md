@@ -6,20 +6,21 @@
 Gamified but study-focused: XP, levels, streaks, achievements and leaderboards, aimed at teenagers. `TODO: confirm tone words`
 
 ## Platforms
-Responsive web (Next.js). `TODO: confirm` mobile-first priority. An Android app exists as a separate repo.
+Responsive web (Expo, React Native Web): bottom tabs on phones, a sidebar from 1024px. An Android app exists as a separate repo.
 
 ## Visual system
-- Tailwind CSS 3 (`tailwind.config.ts`); component conventions in `docs/development/component-design-system.md`.
-- Icons: `@heroicons/react`, `lucide-react`, `react-icons`.
-- Loading states use skeleton components (`components/ui/Skeleton`).
-- Dark mode: real dark palette. `<html class="dark">` enables it (toggle stored in `jb-theme`); no class is the light default. Colours come from role tokens in `src/styles/globals.css` (`brand`, `surface`, `strong`, `soft`, `border`, `band-*`); avoid hard-coded grays.
-- Brand: teal (`#0f766e` light, `#2dd4bf` dark) with an amber accent (`#fcd34d`). Logo: open-book mark on a teal tile (`src/components/auth/logo-mark.tsx`, `src/app/icon.svg`). Shell: gradient header band, rounded white sheet, mobile bottom tab bar. Typography unchanged. `TODO: confirm` final brand sign-off.
+- The shared Jom design from JomDuit: same components, spacing, type and motion, with this app's own colour. Tokens are in `src/theme/tokens.ts`.
+- Brand: yellow `#eab308` with black on it. Text and icons on light backgrounds use a dark amber (`#854d0e`), because yellow text is unreadable there.
+- Waiting states are blue, danger is red, success is green, so none of them reads as the brand.
+- Headings use Plus Jakarta Sans; icons are Ionicons; loading uses skeletons.
+- Light and dark, following the device until the person picks one in Settings (stored as `jb-theme`).
+- Logo: a black "B" on a yellow disc with a teal dot (`src/components/LogoMark.tsx`), in the same family as the other Jom apps.
 
 ## Key screens
-Landing/sign-in, dashboard, subject/chapter/topic browser, quiz player (timer, per-question feedback, results), profile, leaderboards, rewards claim, career/pathway pages, admin panel.
+Landing/sign-in, dashboard, subject/chapter/topic browser, quiz player (timer, per-question feedback, results), profile, leaderboards, rewards, career/pathway pages, admin panel.
 
 ## Content and language
-- UI copy lives in components; no dictionary files found. Language support `TODO: confirm`.
+- English and Bahasa Melayu (`src/lib/i18n`). The staff area, legal pages, and career and pathway content are English only.
 - Subjects and Form levels follow the Malaysian SPM structure.
 
 ## Accessibility
