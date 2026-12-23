@@ -71,9 +71,9 @@ export async function GET() {
     if (profileError) {
       logger.error('Error fetching user profile:', profileError);
 
-      // If profile doesn't exist, create one
+      // First visit: create the profile as the person, since row-level security only lets them add their own.
       if (profileError.code === 'PGRST116') {
-        const { data: newProfile, error: createError } = await supabase
+        const { data: newProfile, error: createError } = await supabaseServer
           .from('user_profiles')
           .insert({
             id: session.user.id,

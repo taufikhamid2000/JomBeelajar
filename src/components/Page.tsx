@@ -23,6 +23,7 @@ export function Page({ title, back, right, wide, scrollRef, children }: { title:
 /** Two columns from laptop width, one below it. */
 export function Columns({ main, side }: { main: React.ReactNode; side: React.ReactNode }) {
   const split = useLayout().width >= SPLIT;
+  if (!side) return <View style={{ gap: space.lg }}>{main}</View>;
   return (
     <View style={split ? { flexDirection: 'row', alignItems: 'flex-start', gap: space.xl } : { gap: space.lg }}>
       <View style={[{ gap: space.lg, minWidth: 0 }, split && { flex: 1.3 }]}>{main}</View>

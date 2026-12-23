@@ -42,6 +42,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // Dark is the default when the system has no preference.
   const scheme: 'light' | 'dark' = mode === 'system' ? (!ready || system === 'light' ? 'light' : 'dark') : mode;
+  // Scrollbars and other browser-drawn controls follow the theme too.
+  useLayoutEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.style.colorScheme = scheme;
+  }, [scheme]);
   const displayReady = ready && loaded;
   const value = useMemo(
     () => ({ colors: scheme === 'dark' ? dark : light, scheme, mode, setMode, displayReady }),
