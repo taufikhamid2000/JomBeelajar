@@ -1,34 +1,25 @@
 import { logger } from '../_lib/logger.js';
-import { NextResponse, sessionClient } from '../_lib/http.js';
+import { NextResponse } from '../_lib/http.js';
+import { supabase } from '../_lib/supabase.js';
 
+type Row = { id: string; topic_id: string; topics: { chapters: { subjects: { slug: string } } } };
+
+// Only quizzes everyone can open: the quiz server hides unverified and private ones from guests.
 export async function GET() {
-  const supabase = await sessionClient();
-  try {
-    const { data, error } = await supabase.rpc('get_random_quiz');
+  const { data, error } = await supabase
+    .from('quizzes')
+    .select('id, topic_id, topics!inner(chapters!inner(subjects!inner(slug))), questions!inner(id)')
+    .eq('verified', true)
+    .eq('is_public', true);
 
-    if (error) {
-      logger.error('Error executing get_random_quiz:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    if (!data || !data[0]) {
-      return NextResponse.json(
-        { error: 'No quizzes found in database' },
-        { status: 404 }
-      );
-    }
-
-    const quiz = data[0];
-    return NextResponse.json({
-      subject_slug: quiz.subject_slug,
-      topic_id: quiz.topic_id,
-      quiz_id: quiz.quiz_id,
-    });
-  } catch (err) {
-    logger.error('Error fetching random quiz:', err);
-    return NextResponse.json(
-      { error: 'Failed to fetch random quiz' },
-      { status: 500 }
-    );
+  if (error) {
+    logger.error('Error fetching random quiz:', error);
+    return NextResponse.json({ error: 'Failed to fetch random quiz' }, { status: 500 });
   }
+
+  const quizzes = data as unknown as Row[];
+  if (!quizzes.length) return NextResponse.json({ error: 'No quizzes found in database' }, { status: 404 });
+
+  const quiz = quizzes[Math.floor(Math.random() * quizzes.length)];
+  return NextResponse.json({ subject_slug: quiz.topics.chapters.subjects.slug, topic_id: quiz.topic_id, quiz_id: quiz.id });
 }
