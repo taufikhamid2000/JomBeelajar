@@ -18,7 +18,7 @@
 | `answers` | question_id, is_correct, order_index | `is_correct` hidden from players |
 | `quiz_attempts` | quiz_id, user_id, score, max_score, correct_answers, total_questions, time_taken, completed, quiz_title, subject, topic, is_verified_quiz | |
 | `user_topic_progress` | user_id, topic_id, status (`not_started`/`in_progress`/`completed`), score, attempts, last_attempted_at | completed = passed a verified quiz, score >= 70 |
-| `user_profiles` | id, display_name, avatar_url, xp, level, streak, daily_xp, weekly_xp, last_quiz_date, is_disabled, school_id, school_role, is_school_visible | |
+| `user_profiles` | id, display_name, avatar_url, xp, level, streak, daily_xp, weekly_xp, last_quiz_date, is_disabled, school_id, school_role, is_school_visible | People edit only their name, photo and school; a trigger refuses the rest |
 | `user_roles` | user_id, role (user / moderator / admin) | |
 | `achievements` | user_id, achievement_type, title, description, icon, earned_at, progress, max_progress | users cannot write |
 | `schools` | name, type (SMK, SMKA, MRSM, SBP, SMJK, KV, ...), code, district, state, address, website, phone, principal_name, total_students | |

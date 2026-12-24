@@ -55,6 +55,6 @@ Browser ──► static pages on Vercel, plus /api/* (one function)
 - Vercel Hobby's 10s limit may still affect other slow routes. `TODO: confirm` current plan and limits.
 - Schema source of truth is `supabase/migrations`, but the app reads schema `edubridge` while the migrations create `public.*` tables; see BSD.
 - **Row-level security is narrower than the staff area.** Admins can't disable accounts, delete other people's comments or delete quizzes they didn't create.
-- **A person can update every column of their own `user_profiles` row**, including `xp` and `school_role`. That needs a migration.
+- The trigger `lock_user_profile_columns` stops people changing their own XP, level, streak, account status or school role on `user_profiles`. People can still insert their own `quiz_attempts` with any score, which skews statistics but gives no XP.
 - Some reads go straight to Supabase and others via the API; two data paths to keep consistent.
 - `TODO: confirm` performance/availability targets.
