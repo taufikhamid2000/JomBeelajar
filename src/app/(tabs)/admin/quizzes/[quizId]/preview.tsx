@@ -20,7 +20,7 @@ function Body({ id }: { id: string }) {
     <>
       {quiz ? <><Heading level={3}>{quiz.name}</Heading><Txt tone="muted">{quizLine(quiz)}</Txt></> : null}
       <Txt size="small" tone="muted">Correct answers are marked for you. Students don’t see them until they check an answer.</Txt>
-      <Loaded query={useAuditQuestions(id)}>{(list) => (list.length ? <Steps list={list} /> : <Txt tone="muted">This quiz has no questions.</Txt>)}</Loaded>
+      <Loaded query={useAuditQuestions(id)}>{({ questions: list }) => (list.length ? <Steps list={list} /> : <Txt tone="muted">This quiz has no questions.</Txt>)}</Loaded>
     </>
   );
 }
@@ -34,7 +34,7 @@ function Steps({ list }: { list: AuditQuestion[] }) {
     <Card>
       <Txt size="small" tone="muted">{`Question ${at + 1} of ${list.length}`}</Txt>
       <Heading level={4}>{q.text}</Heading>
-      {q.answers.map((a, i) => <OptionRow key={a.id} n={i + 1} text={a.text} multi={q.type === 'checkbox'} selected={chosen.includes(a.id)} note={a.is_correct ? 'correct' : undefined} onPress={() => setChosen(pick(q, chosen, a.id))} />)}
+      {q.options.map((a, i) => <OptionRow key={a.id} n={i + 1} text={a.text} multi={q.type === 'checkbox'} selected={chosen.includes(a.id)} note={a.isCorrect ? 'correct' : undefined} onPress={() => setChosen(pick({ ...q, answers: q.options }, chosen, a.id))} />)}
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Button label="Previous" variant="outline" disabled={at === 0} onPress={() => move(-1)} />
         <Button label="Next" disabled={at === list.length - 1} onPress={() => move(1)} />

@@ -22,7 +22,7 @@ function Body({ id }: { id: string }) {
       {quiz ? <><Heading level={3}>{quiz.name}</Heading><Txt tone="muted">{quizLine(quiz)}</Txt></> : null}
       <Txt size="small" tone="muted">Read-only. Leave comments for the author on a question or on a single answer.</Txt>
       <Button label="Preview quiz" icon="eye-outline" variant="outline" style={{ alignSelf: 'flex-start' }} onPress={() => router.navigate(`/admin/quizzes/${id}/preview` as never)} />
-      <Loaded query={questions}>{(list) => (list.length ? list.map((q, i) => <QuestionCard key={q.id} q={q} n={i + 1} />) : <Txt tone="muted">This quiz has no questions.</Txt>)}</Loaded>
+      <Loaded query={questions}>{({ questions: list }) => (list.length ? list.map((q, i) => <QuestionCard key={q.id} q={q} n={i + 1} />) : <Txt tone="muted">This quiz has no questions.</Txt>)}</Loaded>
     </>
   );
 }
@@ -33,12 +33,12 @@ function QuestionCard({ q, n }: { q: AuditQuestion; n: number }) {
     <Card>
       <Txt size="small" tone="muted">{`Question ${n} · ${q.type === 'radio' ? 'single choice' : 'multiple choice'}`}</Txt>
       <Txt weight="bold">{q.text}</Txt>
-      {q.answers.map((a, i) => <OptionRow key={a.id} n={i + 1} text={a.text} multi={q.type === 'checkbox'} selected={false} disabled mark={a.is_correct ? 'right' : null} />)}
+      {q.options.map((a, i) => <OptionRow key={a.id} n={i + 1} text={a.text} multi={q.type === 'checkbox'} selected={false} disabled mark={a.isCorrect ? 'right' : null} />)}
       <Button label={open ? 'Hide comments' : 'Comments'} icon="chatbubbles-outline" size="small" variant="ghost" style={{ alignSelf: 'flex-start' }} onPress={() => setOpen(!open)} />
       {open ? (
         <View style={{ gap: space.lg }}>
           <AuditComments target="questions" id={q.id} />
-          {q.answers.map((a, i) => (
+          {q.options.map((a, i) => (
             <View key={a.id} style={{ gap: space.md }}>
               <Divider />
               <Txt size="small" weight="bold">{`Answer ${i + 1}: ${a.text}`}</Txt>
