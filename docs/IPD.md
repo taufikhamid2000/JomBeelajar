@@ -19,7 +19,7 @@
 - [x] Docs (PRD, TRD, AFD, DBD, BSD, IPD)
 
 ## Next (suggested order) `TODO: confirm`
-1. **Let admins moderate** comments, quizzes and accounts, and stop people inserting their own `quiz_attempts`. Needs a migration.
+1. **Let admins moderate** comments, quizzes and accounts. Needs a migration.
 2. **Make the API reliably awake:** consider a second pinger (e.g. an external uptime monitor) or a paid Render plan; the GitHub cron alone is unreliable.
 3. **Capture the `edubridge` schema** (and columns such as quizzes difficulty/is_public, rewards tables) in migrations or a baseline so a fresh database can be rebuilt.
 4. **Signed-in E2E:** set `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` in CI so the dashboard and profile specs run.
