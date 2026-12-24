@@ -4,8 +4,8 @@ import React, { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { useT } from '@/lib/i18n';
 import { JOM_ID_PORTAL } from '@/lib/jomId';
-import { usePermissions } from '@/lib/role';
 import { activePage, MORE_PAGES, NAV_PAGES, type NavPage } from '@/lib/navPages';
+import { usePermissions } from '@/lib/role';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space, TAP } from '@/theme/tokens';
 import { PressableScale } from './PressableScale';
@@ -34,7 +34,7 @@ function Destination({ page, active, mobile }: { page: NavPage; active?: boolean
       <Txt size={mobile ? 'standard' : 'small'} weight={active ? 'bold' : 'semibold'} tone={active ? 'primary' : 'text'} style={{ flex: 1 }}>
         {t.nav[page.id]}
       </Txt>
-      {(mobile || page.external) && <Ionicons name={page.external ? 'open-outline' : 'chevron-forward'} size={18} color={colors.textFaint} />}
+      {page.external ? <Ionicons name="open-outline" size={16} color={colors.textFaint} /> : mobile && <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />}
     </PressableScale>
   );
 }
@@ -60,8 +60,8 @@ export function NavigationGroups({ mobile }: { mobile?: boolean }) {
   return (
     <View style={{ gap: space.lg }}>
       <View>{NAV_PAGES.filter((page) => (page.tab || page.main) && shown(page)).map((page) => <Destination key={page.id} page={page} active={page.id === current} />)}</View>
-      <View style={{ gap: space.xs }}>
-        <View style={{ paddingHorizontal: space.md }}>
+      <View>
+        <View style={{ paddingHorizontal: space.md, paddingBottom: space.xs }}>
           <SectionLabel>{t.nav.moreGroup}</SectionLabel>
         </View>
         {more}

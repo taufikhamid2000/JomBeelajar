@@ -14,7 +14,7 @@ Do not run `npm start`, `npx expo start` or `npm run web` yourself, including vi
 
 # Shared UI
 
-The stack, theme structure and base components come from JomDuit and should keep matching it. When you fix a shared component here (`ui`, `Sheet`, `Toast`, `query`, ...), say whether the other Jom apps need the same fix. The first browser render must match the exported HTML (light theme, English, 390px); the real state follows in `useLayoutEffect`.
+The stack, theme structure and base components come from JomDuit and should keep matching it. When you fix a shared component here (`ui`, `Sheet`, `Toast`, `query`, ...), say whether the other Jom apps need the same fix. The sidebar (`SideBar`, `NavigationGroups`) is identical in every Jom app, so change it in all of them or not at all; only its main button, page list and who sees which page differ. The first browser render must match the exported HTML (light theme, English, 390px); the real state follows in `useLayoutEffect`.
 
 The brand is yellow `#eab308`, always with black on it. Yellow text is unreadable on light backgrounds, so text and icons use `colors.primaryText`. Waiting states are blue and danger is red; statuses go through `StatusPill`. Buttons on the yellow hero use the `dark` and `plain` variants.
 
@@ -28,10 +28,16 @@ English and Bahasa Melayu live in `src/lib/i18n/{en,ms}/<feature>.ts`; every key
 
 Screens read through `useApi('/api/...')` (the path is the cache key; call `invalidate(path)` after a write) or `useQuery` with Supabase, schema `edubridge` in the shared project `master_db`. Wrap writes in `useAction()`. Row-level security ignores rows a person may not change instead of failing, so Supabase writes go through `write(query.select('id'), message)`.
 
-All `/api/*` URLs are served by one Vercel function, `api/index.ts`, because the plan limits functions per deployment: `vercel.json` rewrites them and `api/_lib/router.ts` picks the handler in `api/_routes/`. Add a route there by hand. Handlers check the caller themselves; most forward the session token to the JomBeelajar API, which enforces roles. The service-role key is only used in `api/`: never import `api/` from `src/`, and never give a secret an `EXPO_PUBLIC_` name. Imports inside `api/` need the `.js` ending. A response that depends on who is asking must not be `public` in `Cache-Control`.
-
 Migrations go to `master_db` only with the owner's OK.
 
 # Project docs
 
 Project docs live in `docs/`: PRD.md (product), TRD.md (technical), AFD.md (app flows), DBD.md (design brief), BSD.md (backend schema), IPD.md (implementation plan / roadmap). Update them when a change makes them wrong.
+
+# API routes
+
+All `/api/*` URLs are served by one Vercel function, `api/index.ts`, because the plan limits functions per deployment: `vercel.json` rewrites them and `api/_lib/router.ts` picks the handler in `api/_routes/`. Add a route there by hand. Handlers check the caller themselves; most forward the session token to the JomBeelajar API, which enforces roles. The service-role key is only used in `api/`: never import `api/` from `src/`, and never give a secret an `EXPO_PUBLIC_` name. Imports inside `api/` need the `.js` ending. A response that depends on who is asking must not be `public` in `Cache-Control`.
+
+# Scores and roles
+
+Only the quiz server writes attempts, topic progress, XP and achievements. The database refuses those writes from a browser, and people can't change their own XP or school role, so never try to write them from `src/`. Correct answers must never reach a player before they check or submit.

@@ -73,7 +73,7 @@ test('a guest can open a course, a topic and a random quiz', async ({ page }) =>
   await expect(heading(page, 'Quizzes')).toBeVisible(SLOW);
 
   await page.goto('/dashboard');
-  await page.getByRole('button', { name: 'Random quiz' }).click(SLOW);
+  await page.getByRole('button', { name: 'Random quiz' }).first().click(SLOW);
   await expect(page).toHaveURL(/\/play\//, SLOW);
   await page.getByRole('button', { name: 'Start quiz' }).click(SLOW);
   await seen(page, 'option').first().click();

@@ -1,33 +1,34 @@
-# JomBeelajar — Design Brief (DBD)
-
-> Drafted from the code. Visual intent beyond what the code shows is marked `TODO: confirm`.
+# JomBeelajar: Design Brief (DBD)
 
 ## Product feel
-Gamified but study-focused: XP, levels, streaks, achievements and leaderboards, aimed at teenagers. `TODO: confirm tone words`
+Playful but focused on study: XP, levels, streaks and leaderboards for teenagers, in short and plain words.
 
 ## Platforms
-Responsive web (Expo, React Native Web): bottom tabs on phones, a sidebar from 1024px. An Android app exists as a separate repo.
+Responsive web. Phones first, then laptops. The Android app is a separate repo.
+
+## Navigation
+- **From 1024px:** the shared Jom sidebar. Logo, "Random quiz" as the main button, main pages, "More" ending with Jom ID, then name and Sign out, or Sign in for guests. Demo users sign out from Settings.
+- **Below that:** bottom tabs for Learn, Ranks, Explore, Profile and More.
+- Admin only shows for staff. The research PDF opens in a new tab.
 
 ## Visual system
-- The shared Jom design from JomDuit: same components, spacing, type and motion, with this app's own colour. Tokens are in `src/theme/tokens.ts`.
-- Brand: yellow `#eab308` with black on it. Text and icons on light backgrounds use a dark amber (`#854d0e`), because yellow text is unreadable there.
-- Waiting states are blue, danger is red, success is green, so none of them reads as the brand.
-- Headings use Plus Jakarta Sans; icons are Ionicons; loading uses skeletons.
-- Light and dark, following the device until the person picks one in Settings (stored as `jb-theme`).
-- Logo: a black "B" on a yellow disc with a teal dot (`src/components/LogoMark.tsx`), in the same family as the other Jom apps.
-
-## Key screens
-Landing/sign-in, dashboard, subject/chapter/topic browser, quiz player (timer, per-question feedback, results), profile, leaderboards, rewards, career/pathway pages, admin panel.
+- The shared Jom design from JomDuit: same components, spacing, type and motion. Tokens are in `src/theme/tokens.ts`.
+- Brand: yellow `#eab308`, always with black on it. Text and icons on light backgrounds use dark amber `#854d0e`, because yellow text is unreadable there.
+- Waiting is blue, danger is red, success is green, so none of them reads as the brand.
+- Headings in Plus Jakarta Sans, Ionicons, skeletons while loading.
+- Light and dark follow the device until the person picks one (kept as `jb-theme`).
+- Logo: a black "B" on a yellow disc with a teal dot (`src/components/LogoMark.tsx`).
 
 ## Content and language
 - English and Bahasa Melayu (`src/lib/i18n`). The staff area, legal pages, and career and pathway content are English only.
-- Subjects and Form levels follow the Malaysian SPM structure.
+- Subjects and forms follow SPM.
 
 ## Accessibility
-`TODO: confirm` target (suggested WCAG AA). Not audited in the repo.
+- Built in: labels and roles on controls, visible focus, keyboard play (number keys and Enter), announced feedback, reduced motion, 48px targets.
+- Not audited. Suggested target: WCAG AA.
 
 ## Principles
-`TODO: confirm`. Inferred:
-1. Never leak the answer key to players.
-2. Show progress and rewards right after a quiz.
-3. Guests can try before signing in.
+1. Never show an answer before it is time.
+2. Show progress right after a quiz.
+3. Let guests try before signing in.
+4. Say plainly when something isn't open yet; never show made-up numbers.

@@ -1,42 +1,25 @@
-# JomBeelajar — App Flow (AFD)
-
-> Drafted from the codebase routes.
+# JomBeelajar: App Flow (AFD)
 
 ## Route map
-- **Anyone:** `/` (landing for guests, courses when signed in), `/auth`, `/dashboard` (courses), quiz browsing and play, `/leaderboard`, `/leaderboard/schools`, `/schools/[id]`, `/profile/[userId]`, `/career-guidance`, `/career-guidance/contribute`, `/education-pathway`, `/rewards`, `/settings`, `/more`, `/about`, `/api-docs`, `/privacy`, `/terms`
-- **Signed in:** `/profile`, `/quiz/[subject]/[topic]/create`, `.../[quizId]/questions`. Guests are sent to `/auth?redirect=…` and come back.
-- **Staff** (moderators and teachers see the quiz review screens, moderators also content and achievements, admins everything): `/admin`, `/admin/content` (+ subjects, chapters, topics, quizzes by id), `/admin/quizzes` (`all`, `pending`, `stats`, `new`, `[quizId]/audit|preview|questions`), `/admin/users`, `/admin/achievements`, `/admin/schools`, `/admin/comments`, `/admin/logs`, `/admin/settings`, `/admin/migrations`, `/admin/make-admin`
-- **Route handlers (`/api/*`):** achievements, admin, answers, auth, dashboard, leaderboard, me, profile, questions, quiz, quizzes, quizzes-list, schools, subjects, topics, user, user-stats
+- **Anyone:** `/` (landing for guests, courses when signed in), `/auth`, `/auth/logout`, `/dashboard`, quiz browsing and play, `/leaderboard`, `/leaderboard/schools`, `/schools/[id]`, `/profile/[userId]`, `/career-guidance`, `/career-guidance/contribute`, `/education-pathway`, `/rewards`, `/settings`, `/more`, `/about`, `/api-docs`, `/privacy`, `/terms`
+- **Signed in:** `/profile`, `/quiz/[subject]/[topic]/create`, `.../[quizId]/questions`. Guests go to `/auth?redirect=…` and come back.
+- **Teachers, moderators, admins:** `/admin`, `/admin/quizzes` (`all`, `pending`, `new`, `[quizId]/audit`, `preview`, `questions`)
+- **Moderators, admins:** `/admin/content`, `/admin/content/[kind]/[id]`, `/admin/achievements`
+- **Admins:** `/admin/users`, `/admin/users/[id]`, `/admin/schools`, `/admin/comments`, `/admin/analytics`, `/admin/quizzes/stats`, `/admin/logs`, `/admin/settings`, `/admin/make-admin`, `/admin/migrations`
+- **Old addresses that still work:** `/login`, `/pages/quiz/…`, `/profile?userId=…`, `/rewards/success`, `/admin/content/quizzes/[id]`
+- **`/api/*`:** listed in `api/_lib/router.ts`
 
-## Flow 1 — Sign-in
-```
-Landing (/) or protected page ──► /auth ──► Jom ID session ──► /dashboard
-Already signed in on another Jom app ──► shared cookie (.taufikhamid.com) ──► signed in
-/auth/logout ──► clears the session everywhere
-```
-
-## Flow 2 — Browse and play a quiz
-```
-Subject ──► chapters ──► topic ──► quiz list ──► play
-Play: GET /api/quiz/[id] (no answer key) ──► answer a question ──► POST .../check (per-question feedback)
-  ──► finish ──► POST .../submit (needs session, else 401) ──► API scores ──► result screen
-```
-Guests can play and get feedback; only signed-in users get a recorded attempt. Unverified quizzes award no XP or progress.
-
-## Flow 3 — Progress and rewards
-Attempt scored ──► XP, level, streak, topic progress, achievements update ──► dashboard, profile, leaderboards. The rewards page shows the tiers and which all-time ones you qualify for. Claims are closed.
-
-## Flow 4 — Author a quiz
-`.../[topic]/create` (name, difficulty, time limit, public flag) ──► add questions and answers (author view includes `isCorrect`) ──► quiz starts unverified ──► awaits a moderator.
-
-## Flow 5 — Moderation
-Admin pending list ──► preview ──► audit comments on quiz/question/answer (suggestion, issue, approved, rejected) ──► verify / unverify (logged in the verification log) ──► quiz counts for XP.
-
-## Flow 6 — Leaderboards and schools
-Leaderboard (all-time or weekly), school leaderboard, school page with stats; a profile can link a school and set visibility.
-
-## Flow 7 — Career and pathways
-Career guidance and education pathway pages list options; anyone can comment. The contribution forms are previews and save nothing.
+## Flows
+1. **Sign in.** `/auth` → Jom ID, email or demo → back to where you were, or `/dashboard`. A session from another Jom app works straight away. Signing out signs out of every Jom app.
+2. **Play a quiz.** Subject → chapter → topic → quiz, or "Random quiz" in the sidebar or on Learn, which picks from verified public quizzes. Each answer is checked as you go. When the time runs out the quiz is submitted. Guests get feedback but no score.
+3. **Score.** Submit → JomBeelajar-API scores it → results. Passing a verified quiz with 70% or more gives 50 XP and completes the topic. The profile row is created the first time someone opens their profile.
+4. **Create a quiz.** Topic → name, difficulty, time limit, visibility → questions. It starts unverified.
+5. **Moderate.** Review queue → audit, questions, preview → comment, then verify, unverify or reject. Every decision is logged.
+6. **Leaderboards.** Students by period, schools by average score. A school page lists only students who chose to show their school.
+7. **Plan ahead.** Career guidance and education pathways; anyone can comment. The suggestion forms save nothing.
 
 ## Error handling
-Route handlers map API `404`/`403` to proper responses. An API timeout (8s) or failure surfaces as a handled error. Screens show a retry, or a toast for a failed write; if a quiz can't be submitted the answers stay on screen.
+- A failed read shows a retry; a slow first load explains that the server is waking. A failed write shows a toast.
+- If a quiz can't be submitted, the answers stay on screen.
+- Handlers pass on 401, 403, 404 and 409 from JomBeelajar-API and hide other details behind a general message.
+- Unknown addresses get `public/404.html`.

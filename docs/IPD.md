@@ -1,37 +1,35 @@
-# JomBeelajar — Implementation Plan (IPD)
+# JomBeelajar: Implementation Plan (IPD)
 
-> A living roadmap. Update it when work ships or priorities change. Status is inferred from the repo; `TODO: confirm` priorities with the owner.
-
-## Status: live on Vercel (https://jombeelajar.taufikhamid.com), API on Render free tier
+## Status
+Live at https://jombeelajar.taufikhamid.com. JomBeelajar-API runs on Render's free tier.
 
 ## Done
-- [x] Subject, chapter, topic, quiz browsing and quiz player with per-question feedback
-- [x] Server-side scoring, XP, levels, streaks, topic progress, achievements
-- [x] Quiz authoring, moderator verification, audit comments
-- [x] Leaderboards (students, schools), school pages, profiles
-- [x] Career guidance and education pathway pages
-- [x] Rewards page (claims closed)
-- [x] Moved from Next.js to the shared Jom Expo stack and design, in English and Bahasa Melayu (2026-12-24)
-- [x] Admin panel (content, quizzes, users, achievements, schools, logs)
-- [x] Jom ID shared session (`.taufikhamid.com`) and `jomid_joined_jombeelajar()`
-- [x] CI: type check, Jest, web export, Playwright smoke; keepalive cron for the API
-- [x] 8s fail-fast API timeout ("Fail fast when the API is cold-starting")
-- [x] Docs (PRD, TRD, AFD, DBD, BSD, IPD)
+- [x] Browsing, quiz player with feedback, scoring on the server, XP, levels, streaks, achievements
+- [x] Quiz authoring, verification and audit comments
+- [x] Student and school leaderboards, school pages, profiles
+- [x] Career guidance and education pathways
+- [x] Staff area
+- [x] Shared Jom ID session
+- [x] Moved from Next.js to the shared Jom stack and design, in English and Bahasa Melayu (2026-12-24)
+- [x] Scores, progress, XP and school roles can't be changed from a browser (2026-12-24)
+- [x] Shared Jom sidebar, headers and docs (2026-12-24)
+- [x] CI and browser tests, including signed in
 
-## Next (suggested order) `TODO: confirm`
-1. **Let admins moderate** comments, quizzes and accounts. Needs a migration.
-2. **Make the API reliably awake:** consider a second pinger (e.g. an external uptime monitor) or a paid Render plan; the GitHub cron alone is unreliable.
-3. **Capture the `edubridge` schema** (and columns such as quizzes difficulty/is_public, rewards tables) in migrations or a baseline so a fresh database can be rebuilt.
-4. **Signed-in E2E:** set `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` in CI so the dashboard and profile specs run.
-5. **Decide on rewards and contributions:** both need tables before claims and suggestions can be saved.
-6. **Reconcile docs:** stale material under `docs/archive/`; `docs/archive/nextjs/` describes the old app; check `docs/database/` against the live schema.
-7. **Accessibility review.**
+## Next
+1. **Keep JomBeelajar-API awake:** an outside uptime monitor, or a paid Render plan.
+2. **Clean up test content:** some courses and quiz questions are placeholders.
+3. **Let admins moderate** comments, quizzes and accounts. Needs a migration.
+4. **Decide on rewards and suggestions.** Both need tables before anything can be saved.
+5. **Capture the `edubridge` schema** in a baseline, so a fresh database can be built.
+6. **Profile photo uploads.** Needs a storage bucket.
 
-## Backlog / ideas
-`TODO: confirm`
+## Backlog
+- Accessibility review
+- Use the saved XP rules and site settings, or drop that page
+- Check `docs/database/` and `docs/CONTRIBUTING.md` against the current app
 
 ## Definition of done
-- `npx tsc --noEmit`, `npx jest` and `npx expo export -p web` pass.
-- Schema changes: idempotent migration in `supabase/migrations`, RLS policy, and the API repo updated if endpoints change.
-- Docs updated when a change makes them wrong.
-- Commit straight to `main`.
+- `npx tsc --noEmit`, `npx jest` and `npx expo export -p web` pass, and the browser tests are green after the push.
+- A schema change has its own migration with undo steps, and JomBeelajar-API is updated if it is affected.
+- Docs are updated when a change makes them wrong.
+- Pushed to `main`.

@@ -10,10 +10,11 @@ import { useDate } from '@/components/QuizList';
 import { Screen } from '@/components/Screen';
 import { StatusPill } from '@/components/StatusPill';
 import { Button, Card, Chip, EmptyState, Field, Heading, IconButton, Txt } from '@/components/ui';
-import { useAction, useRefreshOnFocus } from '@/lib/action';
-import { api, useApi } from '@/lib/api';
+import { useRefreshOnFocus } from '@/lib/action';
+import { useApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n';
+import { useRandom } from '@/lib/random';
 import type { Subject } from '@/lib/types';
 import { useLayout } from '@/theme/layout';
 import { DASHBOARD_WIDTH, ink, SIDEBAR, space, SPLIT } from '@/theme/tokens';
@@ -37,17 +38,12 @@ export default function DashboardScreen() {
   const stats = useApi<UserStats>(session ? '/api/user-stats' : null);
   const progress = useApi<Summary>(session ? '/api/me/progress/summary' : null);
   useRefreshOnFocus(dash.refresh, stats.refresh, progress.refresh);
-  const { busy, act } = useAction();
+  const { busy, open: random } = useRandom();
   const desktop = width >= SIDEBAR;
   const user = session ? dash.data?.user : undefined;
   const percent = (slug: string) => Math.max(0, Math.min(100, Math.round(progress.data?.subjects?.find((s) => s.slug === slug)?.percent ?? 0)));
   const last = dash.data?.subjects.find((s) => s.slug === progress.data?.last?.subjectSlug);
   const name = user && (user.display_name || user.email.split('@')[0]);
-  const random = (kind: 'quizzes' | 'topics') =>
-    act(async () => {
-      const r = await api<{ subject_slug: string; topic_id: string; quiz_id?: string }>(`/api/${kind}/random`);
-      router.navigate(`/quiz/${r.subject_slug}/${r.topic_id}${r.quiz_id ? `/play/${r.quiz_id}` : ''}` as never);
-    });
 
   return (
     <Screen style={width >= SPLIT ? { maxWidth: DASHBOARD_WIDTH } : undefined}>
@@ -65,8 +61,8 @@ export default function DashboardScreen() {
                   <Txt style={{ color: ink.muted }}>{last ? t.progressOf(t.continueLabel, percent(last.slug)) : user ? (user.streak > 0 ? t.streakOn(user.streak) : t.streakOff) : t.guestBody}</Txt>
                   <View style={styles.wrap}>
                     {last ? <Button label={t.continue} endIcon="arrow-forward" onPress={() => openSubject(last)} variant="dark" /> : null}
-                    <Button label={t.randomQuiz} icon="shuffle-outline" variant={last ? 'plain' : 'dark'} loading={busy} onPress={() => random('quizzes')} />
-                    <Button label={t.randomTopic} icon="compass-outline" variant="plain" disabled={busy} onPress={() => random('topics')} />
+                    <Button label={t.randomQuiz} icon="shuffle-outline" variant={last ? 'plain' : 'dark'} loading={busy} onPress={() => void random('quizzes')} />
+                    <Button label={t.randomTopic} icon="compass-outline" variant="plain" disabled={busy} onPress={() => void random('topics')} />
                   </View>
                 </View>
               </HeroSurface>
