@@ -39,7 +39,8 @@ On for every table.
 | Data | Read | Write from a browser |
 |---|---|---|
 | Content, schools, career data | Everyone | Admins |
-| `quizzes` | Everyone | Insert your own or as an admin; change and delete only your own |
+| `answers` | Admins; other staff and authors go through JomBeelajar-API | Admins |
+| `quizzes` | Everyone | Admins can add; people can delete their own. Everything else goes through JomBeelajar-API |
 | `quiz_attempts` | Own, or admin | Admins |
 | `user_topic_progress` | Own | Nobody |
 | `achievements` | Everyone | Nobody |
