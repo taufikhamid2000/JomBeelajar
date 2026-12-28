@@ -21,7 +21,7 @@ The live database is the authority. Checked against it on 2026-12-24.
 | `quiz_attempts` | quiz_id, user_id, score, correct_answers, total_questions, time_taken, completed, quiz_title, subject, topic, is_verified_quiz | |
 | `user_topic_progress` | user_id, topic_id, status, score, attempts, last_attempted_at | |
 | `user_profiles` | id, display_name, avatar_url, xp, level, streak, daily_xp, weekly_xp, last_quiz_date, is_disabled, school_id, school_role, is_school_visible | `school_role` is `student`, `teacher`, `admin` or empty |
-| `user_roles` | user_id (unique), role | `user`, `moderator` or `admin` |
+| `user_roles` | user_id (unique), role | `user`, `moderator` or `admin`. The service owner in Jom ID (`jomid.owners`) was made an admin by `20261229100000_owner_is_admin.sql` |
 | `achievements`, `achievement_catalog` | title, description, icon, type, progress | Awards keep their own copy of the catalog text |
 | `schools`, `school_stats`, `school_stats_history` | details, averages, monthly snapshots | |
 | `career_comments`, `pathway_comments` | career_id or pathway_id, user_id, author_name, comment, is_anonymous | Ids refer to `src/lib/content`. Anonymous ones never keep a name |
@@ -61,6 +61,7 @@ On for every table.
 | `get_random_topic()` | Behind `/api/topics/random` |
 | `is_current_user_admin()`, `check_if_user_is_admin()` | Used by policies |
 | `jomid_joined_jombeelajar()` | Tells Jom ID whether someone has a profile here |
+| `jomid_waiting_jombeelajar()` | How many quizzes nobody has reviewed, for the Admin page in Jom ID. Browsers can't call it |
 
 ## Conventions
 - UUID keys, `timestamptz`, snake_case, check constraints instead of enum types.
