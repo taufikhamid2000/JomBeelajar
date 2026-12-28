@@ -7,7 +7,7 @@ import { Choice } from '@/components/settings/parts';
 import { Button, Card, Field, Heading, Txt } from '@/components/ui';
 import { useAction, write } from '@/lib/action';
 import { useAuth } from '@/lib/auth';
-import { addComment, deleteComment, useComments, type Comment, type CommentKind } from '@/lib/comments';
+import { addComment, deleteComment, useComments, useMyComments, type Comment, type CommentKind } from '@/lib/comments';
 import { useT } from '@/lib/i18n';
 import { invalidate } from '@/lib/query';
 import { space } from '@/theme/tokens';
@@ -41,6 +41,7 @@ export function Comments({ kind, about }: { kind: CommentKind; about: string }) 
   const { explore: t, learn } = useT();
   const { session } = useAuth();
   const list = useComments(kind, about);
+  const mine = useMyComments(session?.user.id);
   const { busy, act } = useAction();
   const [text, setText] = useState('');
   const [anonymous, setAnonymous] = useState(false);
@@ -65,7 +66,7 @@ export function Comments({ kind, about }: { kind: CommentKind; about: string }) 
         {(all) => all.length ? (
           <View style={{ gap: space.md }}>
             {all.length > 1 ? <Choice options={[['newest', learn.newest], ['oldest', learn.oldest]]} value={order} onChange={setOrder} /> : null}
-            {(order === 'newest' ? all : [...all].reverse()).slice(0, shown).map((c) => <CommentCard key={c.id} comment={c} mayDelete={!!user && c.userId === user.id} />)}
+            {(order === 'newest' ? all : [...all].reverse()).slice(0, shown).map((c) => <CommentCard key={c.id} comment={c} mayDelete={!!mine.data?.includes(c.id)} />)}
             {all.length > shown ? <Button label={learn.showMore} variant="outline" onPress={() => setShown(shown + PAGE)} /> : null}
           </View>
         ) : <Txt tone="muted">{t.noComments}</Txt>}
