@@ -131,7 +131,7 @@ function Side({ user, stats }: { user: Dashboard['user']; stats?: UserStats | nu
           <Txt size="small" tone="muted">{t.toNext(XP_PER_LEVEL - into)}</Txt>
           <Txt size="small" weight="semibold">{`🔥 ${t.days(user.streak)}`}</Txt>
         </View>
-        {user.display_name ? null : <Button label={t.setName} variant="outline" size="small" onPress={() => router.navigate('/profile?tab=edit' as never)} />}
+        {user.display_name && !/^Member \d{6}$/.test(user.display_name) ? null : <Button label={t.setName} variant="outline" size="small" onPress={() => router.navigate('/profile?tab=edit' as never)} />}
       </Card>
       {week ? (
         <Card>

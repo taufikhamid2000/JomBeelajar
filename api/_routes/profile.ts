@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { NextResponse, sessionClient } from '../_lib/http.js';
 import { supabase } from '../_lib/supabase.js';
 import { logger } from '../_lib/logger.js';
@@ -77,7 +78,8 @@ export async function GET() {
           .from('user_profiles')
           .insert({
             id: session.user.id,
-            display_name: session.user.email?.split('@')[0] || 'New User',
+            // Public, so never taken from the email. People can change it on their profile.
+            display_name: `Member ${randomInt(100000, 1000000)}`,
             avatar_url: '',
             xp: 0,
             level: 1,

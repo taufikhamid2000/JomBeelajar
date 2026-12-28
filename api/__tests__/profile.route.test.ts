@@ -19,10 +19,10 @@ jest.mock('../_lib/http', () => ({
   sessionClient: async () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'aina@x.my' } } }, error: null }) }, from: () => mockOwn }),
 }));
 
-it('creates a missing profile as the signed-in person, not anonymously', async () => {
+it('creates a missing profile as the signed-in person, with a name that says nothing about them', async () => {
   const res = await GET();
   expect(res.status).toBe(200);
   expect(await res.json()).toMatchObject({ id: 'u1', isGuest: false });
-  expect(mockOwn.insert).toHaveBeenCalledWith(expect.objectContaining({ id: 'u1', display_name: 'aina' }));
+  expect(mockOwn.insert).toHaveBeenCalledWith(expect.objectContaining({ id: 'u1', display_name: expect.stringMatching(/^Member \d{6}$/) }));
   expect(mockAnon.insert).not.toHaveBeenCalled();
 });
