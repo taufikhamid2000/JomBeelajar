@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createBrowserClient } from '@supabase/ssr';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
+import { fetchWithTimeout } from './fetchTimeout';
 import { clearLegacyHostCookies, jomCookieOptions } from './jomId';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
@@ -25,6 +26,7 @@ export const supabase: SupabaseClient<any, 'edubridge'> = isWeb
   ? (createBrowserClient<any, 'edubridge'>(url || 'http://localhost', anonKey || 'missing', {
       cookieOptions: jomCookieOptions(window.location.hostname, window.location.protocol === 'https:'),
       auth: { detectSessionInUrl: false },
+      global: { fetch: fetchWithTimeout },
       db: { schema: 'edubridge' },
     }) as unknown as SupabaseClient<any, 'edubridge'>)
   : createClient<any, 'edubridge'>(url || 'http://localhost', anonKey || 'missing', {
@@ -34,6 +36,7 @@ export const supabase: SupabaseClient<any, 'edubridge'> = isWeb
         autoRefreshToken: !isServer,
         detectSessionInUrl: false,
       },
+      global: { fetch: fetchWithTimeout },
       db: { schema: 'edubridge' },
     });
 

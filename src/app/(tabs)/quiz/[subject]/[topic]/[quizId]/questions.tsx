@@ -9,9 +9,11 @@ import { PressableScale } from '@/components/PressableScale';
 import { Protected } from '@/components/Protected';
 import { Choice } from '@/components/settings/parts';
 import { Button, Card, Field, Heading, IconButton, Txt } from '@/components/ui';
+import { useLeaveGuard } from '@/components/useLeaveGuard';
 import { Refused, useAction } from '@/lib/action';
 import { api, useApi } from '@/lib/api';
 import { useT } from '@/lib/i18n';
+import { once, partId } from '@/lib/once';
 import { draftProblem, emptyDraft, markCorrect, setType, type Draft } from '@/lib/play';
 import { invalidate } from '@/lib/query';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -42,6 +44,8 @@ function Questions({ quiz, quizId, topic, back }: { quiz: AuthorQuiz; quizId: st
   const [drafts, setDrafts] = useState<Draft[]>(() =>
     quiz.questions.length ? quiz.questions.map((x) => ({ key: x.id, text: x.text, type: x.type, answers: x.options.map(({ text, isCorrect }) => ({ text, isCorrect })) })) : [emptyDraft()],
   );
+  const [saved, setSaved] = useState(drafts);
+  useLeaveGuard(drafts !== saved);
   const change = (at: number, fn: (d: Draft) => Draft) => setDrafts((all) => all.map((d, i) => (i === at ? fn(d) : d)));
 
   const save = async () => {
@@ -49,24 +53,29 @@ function Questions({ quiz, quizId, topic, back }: { quiz: AuthorQuiz; quizId: st
       const problem = draftProblem(drafts);
       if (problem) throw new Refused(null, t[problem.key](problem.n));
       // New questions go in first, so a failure halfway can't lose the ones already saved.
-      const added: string[] = [];
-      try {
-        for (const [i, d] of drafts.entries()) {
-          const r = await api<{ id?: string; questionId?: string }>(`/api/quiz/${quizId}/questions`, 'POST', { text: d.text.trim(), type: d.type, orderIndex: i, answers: d.answers.map((a, orderIndex) => ({ ...a, orderIndex })) });
-          const id = r.id ?? r.questionId;
-          if (id) added.push(id);
+      // Saving the same questions again reuses their ids, so one whose reply was lost isn't added twice.
+      await once('questions', [quizId, drafts], async (id) => {
+        const sent: string[] = [];
+        try {
+          for (const [i, d] of drafts.entries()) {
+            sent.push(partId(id, i));
+            await api(`/api/quiz/${quizId}/questions`, 'POST', { id: partId(id, i), text: d.text.trim(), type: d.type, orderIndex: i, answers: d.answers.map((a, orderIndex) => ({ ...a, orderIndex })) });
+          }
+        } catch (e) {
+          await Promise.allSettled(sent.map((x) => api(`/api/questions/${x}`, 'DELETE')));
+          throw e;
         }
-      } catch (e) {
-        await Promise.allSettled(added.map((id) => api(`/api/questions/${id}`, 'DELETE')));
-        throw e;
-      }
+        return { error: null };
+      });
       for (const id of old) {
         await api(`/api/questions/${id}`, 'DELETE');
         setOld((ids) => ids.filter((x) => x !== id));
       }
     }, t.saved);
     invalidate(`/api/quiz/${quizId}/author`, `/api/quiz/${quizId}`, `/api/topics/${topic}`);
-    if (done) router.navigate(back as never);
+    if (!done) return;
+    setSaved(drafts);
+    router.navigate(back as never);
   };
 
   return (
@@ -78,7 +87,7 @@ function Questions({ quiz, quizId, topic, back }: { quiz: AuthorQuiz; quizId: st
             <Heading level={4} style={{ flex: 1 }}>{t.questionN(at + 1)}</Heading>
             {drafts.length > 1 ? <Button label={t.remove} icon="trash-outline" variant="ghost" size="small" onPress={() => setDrafts(drafts.filter((_, i) => i !== at))} /> : null}
           </View>
-          <Field label={t.text} multiline value={d.text} onChangeText={(text) => change(at, (x) => ({ ...x, text }))} style={{ minHeight: 72 }} />
+          <Field label={t.text} maxLength={2000} multiline value={d.text} onChangeText={(text) => change(at, (x) => ({ ...x, text }))} style={{ minHeight: 72 }} />
           <Choice options={[['radio', t.single], ['checkbox', t.multiple]]} value={d.type} onChange={(type) => change(at, (x) => setType(x, type))} />
           <Labelled label={t.answers}>
             {d.answers.map((a, i) => (
@@ -88,7 +97,7 @@ function Questions({ quiz, quizId, topic, back }: { quiz: AuthorQuiz; quizId: st
                   <Ionicons name={a.isCorrect ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={a.isCorrect ? colors.success : colors.textFaint} />
                 </PressableScale>
                 <View style={{ flex: 1 }}>
-                  <Field accessibilityLabel={t.answerN(i + 1)} placeholder={t.answerN(i + 1)} value={a.text} onChangeText={(text) => change(at, (x) => ({ ...x, answers: x.answers.map((y, j) => (j === i ? { ...y, text } : y)) }))} />
+                  <Field accessibilityLabel={t.answerN(i + 1)} maxLength={500} placeholder={t.answerN(i + 1)} value={a.text} onChangeText={(text) => change(at, (x) => ({ ...x, answers: x.answers.map((y, j) => (j === i ? { ...y, text } : y)) }))} />
                 </View>
                 {d.answers.length > 2 ? <IconButton icon="close" label={t.removeAnswer(i + 1)} onPress={() => change(at, (x) => ({ ...x, answers: x.answers.filter((_, j) => j !== i) }))} /> : null}
               </View>

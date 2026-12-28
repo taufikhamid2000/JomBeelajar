@@ -1,7 +1,7 @@
 import type { core as en } from '../en/core';
 
 export const core: typeof en = {
-  common: { back: 'Kembali', cancel: 'Batal', close: 'Tutup', loading: 'Memuatkan', search: 'Cari', keepTyping: 'Terus menaip untuk mengecilkan senarai.', noResults: 'Tiada dijumpai.' },
+  common: { back: 'Kembali', cancel: 'Batal', close: 'Tutup', discard: 'Buang', discardTitle: 'Buang apa yang anda taip?', discardBody: 'Ia belum disimpan.', loading: 'Memuatkan', search: 'Cari', keepTyping: 'Terus menaip untuk mengecilkan senarai.', noResults: 'Tiada dijumpai.' },
   toast: { dismissHint: 'Ketik atau leret untuk tutup' },
   tabs: { learn: 'Belajar', leaderboard: 'Carta', career: 'Teroka', profile: 'Profil', more: 'Lagi' },
   nav: {

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import { SideBar } from '@/components/SideBar';
 import { useT } from '@/lib/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -76,7 +76,14 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primaryText,
         tabBarInactiveTintColor: colors.textFaint,
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.border, minHeight: TAP + space.lg, paddingTop: space.xs },
+        tabBarStyle: {
+          backgroundColor: colors.tabBar,
+          borderTopColor: colors.border,
+          minHeight: TAP + space.lg,
+          paddingTop: space.xs,
+          // On web the bar grows with large text instead of cutting the labels off.
+          ...(Platform.OS === 'web' ? { height: 'auto' as const } : null),
+        },
         tabBarLabelStyle: { fontSize: text.xsmall.fontSize, fontWeight: weight.semibold },
         sceneStyle: { backgroundColor: colors.bg },
       }}

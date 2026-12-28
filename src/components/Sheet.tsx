@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useRef, useState } from 'react';
+import { usePreventRemove } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   Modal,
@@ -21,7 +22,10 @@ import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 import { elevation, motion, radius, space, TABLET, TAP } from '@/theme/tokens';
+import { useConfirm } from './ConfirmDialog';
 import { PressableScale } from './PressableScale';
+import { SheetTypedContext } from './sheetGuard';
+import { ToastOutlet } from './Toast';
 import { Heading, Txt, type IconName } from './ui';
 
 const EASE_OUT = Easing.out(Easing.cubic);
@@ -59,6 +63,9 @@ function useKeyboardHeight(active: boolean) {
  *   panel instead of covering it.
  * - Web from tablet width: a centred dialog (fade and a slight zoom, no drag),
  *   as Bluesky does on desktop. RN Web's Modal traps and restores focus.
+ * - Closing it after typing in a `Field` asks first, so a stray tap can't lose the
+ *   input; so do going back and, on web, refreshing. `guard={false}` for sheets that
+ *   save nothing (filters).
  * - Reduced motion: no slide or zoom.
  */
 export function Sheet({
@@ -67,6 +74,7 @@ export function Sheet({
   title,
   children,
   footer,
+  guard = true,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -74,6 +82,7 @@ export function Sheet({
   children: React.ReactNode;
   /** Pinned below the scrolling content. */
   footer?: React.ReactNode;
+  guard?: boolean;
 }) {
   const { colors } = useTheme();
   const t = useT();
@@ -83,6 +92,10 @@ export function Sheet({
   const dialog = isWeb && width >= TABLET;
   const [mounted, setMounted] = useState(visible);
   const [atTop, setAtTop] = useState(true);
+  const confirm = useConfirm();
+  const [typed, setTyped] = useState(false);
+  const asking = useRef(false);
+  const markTyped = useCallback(() => setTyped(true), []);
   const entered = useRef(false);
   const y = useSharedValue(2000);
   const fade = useSharedValue(0);
@@ -94,6 +107,7 @@ export function Sheet({
   useEffect(() => {
     if (visible) {
       entered.current = false;
+      setTyped(false);
       setAtTop(true);
       setMounted(true);
     } else if (mounted) {
@@ -104,6 +118,24 @@ export function Sheet({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
+
+  /** Every way the user can dismiss the sheet. A save closes it through `visible` instead. */
+  const requestClose = () => {
+    if (!guard || !typed) return onClose();
+    y.value = withTiming(0, { duration: outMs, easing: EASE_OUT }); // a drag that got here goes back up
+    void askThen(onClose);
+  };
+
+  const askThen = async (leave: () => void) => {
+    if (asking.current) return;
+    asking.current = true;
+    const ok = await confirm({ title: t.common.discardTitle, message: t.common.discardBody, confirmLabel: t.common.discard });
+    asking.current = false;
+    if (!ok) return;
+    setTyped(false);
+    leave();
+  };
+  usePreventRemove(visible && guard && typed, ({ repeat }) => void askThen(repeat));
 
   const onLayout = (e: LayoutChangeEvent) => {
     const h = e.nativeEvent.layout.height;
@@ -131,7 +163,7 @@ export function Sheet({
   };
   const onDragEnd = (e: { translationY: number; velocityY: number }) => {
     'worklet';
-    if (e.translationY > height.value * 0.3 || e.velocityY > 900) scheduleOnRN(onClose);
+    if (e.translationY > height.value * 0.3 || e.velocityY > 900) scheduleOnRN(requestClose);
     else y.value = withTiming(0, { duration: motion.standard, easing: EASE_OUT });
   };
   const panelPan = usePanGesture({
@@ -173,7 +205,7 @@ export function Sheet({
           <Heading level={4} style={{ flex: 1 }} numberOfLines={2}>
             {title}
           </Heading>
-          <PressableScale accessibilityRole="button" accessibilityLabel={t.common.close} onPress={onClose} style={styles.close}>
+          <PressableScale accessibilityRole="button" accessibilityLabel={t.common.close} onPress={requestClose} style={styles.close}>
             <Ionicons name="close" size={24} color={colors.textMuted} />
           </PressableScale>
         </View>
@@ -210,22 +242,24 @@ export function Sheet({
         bounces={false}
         overScrollMode="never"
       >
-        {children}
+        <SheetTypedContext value={markTyped}>{children}</SheetTypedContext>
       </ScrollView>
       {footer}
     </Animated.View>
   );
 
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={requestClose}>
       {/* Modals render outside the app's root view, so gestures need their own root here. */}
       <GestureHandlerRootView style={styles.fill}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }, backdrop]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t.common.close} onPress={onClose} style={styles.fill} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t.common.close} onPress={requestClose} style={styles.fill} />
         </Animated.View>
         <View style={[styles.dock, dialog ? styles.dockCentre : { paddingBottom: kb }]} pointerEvents="box-none">
           <GestureDetector gesture={panelPan}>{body}</GestureDetector>
         </View>
+        {/* The app's own outlet is behind this modal: a failed save would show nothing. */}
+        <ToastOutlet />
       </GestureHandlerRootView>
     </Modal>
   );

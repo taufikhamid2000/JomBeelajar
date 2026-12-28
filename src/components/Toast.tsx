@@ -8,7 +8,7 @@
  * (no sonner dependency).
  */
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useRef, useSyncExternalStore } from 'react';
+import React, { useEffect, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { FadeInUp, FadeOutUp, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -27,18 +27,19 @@ const ICONS: Record<ToastItem['type'], IconName> = {
   info: 'information-circle',
 };
 
-/** Mounted once, at the root, after the navigator so it draws on top. */
+const announced = new Set<string>();
+
+/** Mounted at the root, after the navigator so it draws on top, and again in an open `Sheet`, which covers the root. */
 export function ToastOutlet() {
   const items = useSyncExternalStore(subscribeToasts, getToasts, getToasts);
   const insets = useSafeAreaInsets();
   const { gutter } = useLayout();
-  const announced = useRef(new Set<string>());
 
   // iOS has no live regions: announce each new toast once. Android and web use the live region below.
   useEffect(() => {
     for (const it of items) {
-      if (announced.current.has(it.id)) continue;
-      announced.current.add(it.id);
+      if (announced.has(it.id)) continue;
+      announced.add(it.id);
       if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(it.message);
     }
   }, [items]);

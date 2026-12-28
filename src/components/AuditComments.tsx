@@ -37,7 +37,7 @@ export function AuditComments({ target, id }: { target: AuditTarget; id: string 
         )) : <Txt size="small" tone="muted">No comments yet.</Txt>}
       </Loaded>
       <Choice<CommentType> options={TYPES} value={type} onChange={setType} />
-      <Field accessibilityLabel="Comment" placeholder="Comment" value={text} onChangeText={setText} multiline style={{ minHeight: 72 }} />
+      <Field accessibilityLabel="Comment" maxLength={1000} placeholder="Comment" value={text} onChangeText={setText} multiline style={{ minHeight: 72 }} />
       <Button label="Add comment" size="small" variant="outline" loading={busy} disabled={!text.trim()} onPress={() => void add()} style={{ alignSelf: 'flex-start' }} />
     </View>
   );

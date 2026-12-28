@@ -3,6 +3,7 @@ import { logger } from '../_lib/logger.js';
 import { submitAttempt } from '../_lib/backend.js';
 
 interface SubmitQuizRequest {
+  id?: string;
   answers: { questionId: string; selectedAnswerIds: string[] }[];
   timeTaken?: number;
 }
@@ -14,7 +15,7 @@ export async function POST(
   try {
     const { quizId } = await params;
     const body: SubmitQuizRequest = await request.json();
-    const { answers, timeTaken } = body;
+    const { id, answers, timeTaken } = body;
 
     if (!quizId) {
       return NextResponse.json({ error: 'Missing quizId' }, { status: 400 });
@@ -35,7 +36,7 @@ export async function POST(
 
     const result = await submitAttempt(
       quizId,
-      { answers: answers ?? [], timeTaken },
+      { id, answers: answers ?? [], timeTaken },
       session.access_token
     );
 

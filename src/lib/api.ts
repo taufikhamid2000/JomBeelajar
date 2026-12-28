@@ -1,3 +1,4 @@
+import { once } from './once';
 import { useQuery } from './query';
 
 /** A failed request. `message` is the server's own text when it sent one. */
@@ -22,6 +23,16 @@ export async function api<T>(path: string, method: 'GET' | 'POST' | 'PATCH' | 'D
     if (method === 'GET' && res.status >= 500 && attempt < RETRIES) continue;
     throw new ApiError(res.status, data?.error ?? '');
   }
+}
+
+/** Adds something through /api. The app picks its id, so sending it again after a lost reply finds the first one. */
+export async function create<T>(path: string, body: object): Promise<T> {
+  let made!: T;
+  await once(path, body, async (id) => {
+    made = await api<T>(path, 'POST', { id, ...body });
+    return { error: null };
+  });
+  return made;
 }
 
 /** Reads an /api path; the path is the cache key. Null skips the request; a 404 gives null data. */

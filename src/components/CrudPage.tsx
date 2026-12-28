@@ -70,7 +70,7 @@ export function Crud({ path, one, fields, title, line, filterKey, detail, defaul
             const set = (x: string) => setEditing((e) => e && { ...e, values: { ...e.values, [f.key]: x } });
             return f.options
               ? <Select key={f.key} label={f.label} value={value} options={f.options.map((o): [string, string] => [o, o])} onChange={set} />
-              : <Field key={f.key} label={f.required ? f.label : `${f.label} (optional)`} hint={f.hint} value={value} onChangeText={set} multiline={f.multiline} inputMode={f.number ? 'numeric' : undefined} />;
+              : <Field key={f.key} label={f.required ? f.label : `${f.label} (optional)`} hint={f.hint} value={value} onChangeText={set} multiline={f.multiline} maxLength={f.multiline ? 1000 : 200} inputMode={f.number ? 'numeric' : undefined} />;
           })}
         </View>
       </Sheet>

@@ -1,3 +1,4 @@
+import { once } from './once';
 import { unwrap, useQuery } from './query';
 import { supabase } from './supabase';
 
@@ -21,7 +22,11 @@ export const useAllComments = () =>
 export const useMyComments = (userId?: string) =>
   useQuery(userId ? `comments:mine:${userId}` : null, async () => unwrap(await supabase.rpc('my_comment_ids')) as string[]);
 
-export const addComment = (kind: CommentKind, about: string, c: { text: string; anonymous: boolean; author: string; userId?: string }) =>
-  supabase.from(table(kind)).insert({ [`${kind}_id`]: about, user_id: c.userId ?? null, author_name: c.anonymous ? 'Anonymous' : c.author, comment: c.text, is_anonymous: c.anonymous }).select('id');
+/** Resolves like the query it replaces: the new comment's id as its only row. */
+export const addComment = async (kind: CommentKind, about: string, c: { text: string; anonymous: boolean; author: string; userId?: string }) => {
+  const row = { [`${kind}_id`]: about, user_id: c.userId ?? null, author_name: c.anonymous ? 'Anonymous' : c.author, comment: c.text, is_anonymous: c.anonymous };
+  const { id, error } = await once(table(kind), row, (id) => supabase.from(table(kind)).insert({ id, ...row }));
+  return { data: error ? null : [{ id }], error };
+};
 
 export const deleteComment = (c: Comment) => supabase.from(table(c.kind)).delete().eq('id', c.id).select('id');

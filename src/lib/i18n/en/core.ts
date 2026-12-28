@@ -1,6 +1,6 @@
 /** App-wide strings: shared components, tabs, navigation, sign-in. */
 export const core = {
-  common: { back: 'Back', cancel: 'Cancel', close: 'Close', loading: 'Loading', search: 'Search', keepTyping: 'Keep typing to narrow the list.', noResults: 'Nothing found.' },
+  common: { back: 'Back', cancel: 'Cancel', close: 'Close', discard: 'Discard', discardTitle: 'Discard what you typed?', discardBody: 'It hasn’t been saved.', loading: 'Loading', search: 'Search', keepTyping: 'Keep typing to narrow the list.', noResults: 'Nothing found.' },
   toast: { dismissHint: 'Tap or swipe to dismiss' },
   tabs: { learn: 'Learn', leaderboard: 'Ranks', career: 'Explore', profile: 'Profile', more: 'More' },
   nav: {

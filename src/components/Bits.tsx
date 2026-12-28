@@ -66,7 +66,7 @@ export function Select({ label, value, options, onChange, placeholder, hint, err
         <Txt numberOfLines={1} tone={chosen ? 'text' : 'faint'} style={{ flex: 1 }}>{chosen ?? placeholder ?? label}</Txt>
         <Ionicons name="chevron-down" size={18} color={colors.textMuted} />
       </PressableScale>
-      <Sheet visible={open} onClose={() => setOpen(false)} title={label}>
+      <Sheet visible={open} onClose={() => setOpen(false)} title={label} guard={false}>
         {options.length >= SEARCH_FROM ? (
           <View style={{ padding: space.sm }}><Field accessibilityLabel={t.common.search} placeholder={t.common.search} value={q} onChangeText={setQ} /></View>
         ) : null}

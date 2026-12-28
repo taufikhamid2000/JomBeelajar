@@ -42,6 +42,8 @@ export interface QuizDetail {
 }
 
 export interface CreateQuizPayload {
+  /** Picked by the app and kept on a retry, so a lost reply can't save it twice. */
+  id?: string;
   topicId: string;
   name: string;
   timeLimit?: number;
@@ -71,6 +73,8 @@ export interface QuizAuthorDetail extends Omit<QuizDetail, 'questions'> {
 }
 
 export interface CreateQuestionPayload {
+  /** Picked by the app and kept on a retry, so a lost reply can't save it twice. */
+  id?: string;
   text: string;
   type: 'radio' | 'checkbox';
   orderIndex: number;
@@ -96,6 +100,8 @@ export interface UpdateAnswerPayload {
 }
 
 export interface SubmitAttemptPayload {
+  /** Picked by the app and kept on a retry, so a lost reply can't save it twice. */
+  id?: string;
   answers: Array<{
     questionId: string;
     selectedAnswerIds: string[];

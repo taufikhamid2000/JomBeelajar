@@ -34,7 +34,7 @@ function Review({ quiz: x, onDone }: { quiz: AdminQuiz; onDone: () => void }) {
   return (
     <Record title={x.name} detail={[x.subject, x.chapter, x.topic, `${x.questions} questions`, `by ${author.data || 'unknown'}`, day(x.created_at)].filter(Boolean).join(' · ')}
       actions={[{ label: 'Audit', icon: 'eye-outline', onPress: () => router.navigate(`/admin/quizzes/${x.id}/audit` as never) }]}>
-      <Field label="Feedback (optional)" value={feedback} onChangeText={setFeedback} />
+      <Field label="Feedback (optional)" maxLength={500} value={feedback} onChangeText={setFeedback} />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <Button label="Approve" icon="checkmark" size="small" loading={busy} onPress={() => void decide(true)} />
         <Button label="Reject" icon="close" size="small" variant="danger" disabled={busy} onPress={() => void decide(false)} />

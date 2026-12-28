@@ -52,8 +52,8 @@ function Form({ row, kind, tree }: { row: Row; kind: Kind; tree: TreeSubject[] }
   const parent = parentKind(kind);
   return (
     <Card>
-      <Field label="Name" value={v.name} onChangeText={set('name')} />
-      <Field label="Description" multiline value={v.description} onChangeText={set('description')} />
+      <Field label="Name" maxLength={120} value={v.name} onChangeText={set('name')} />
+      <Field label="Description" maxLength={1000} multiline value={v.description} onChangeText={set('description')} />
       {kind === 'subjects' ? <Field label="Icon" hint="An emoji or a link to an image" value={v.icon} onChangeText={set('icon')} right={<Icon value={v.icon} />} /> : null}
       {parent ? <Select label={ONE[parent]} value={v.parent} options={parentOptions(tree, kind)} onChange={set('parent')} /> : null}
       {kind === 'chapters' ? <Field label="Form" inputMode="numeric" value={v.form} onChangeText={set('form')} /> : null}

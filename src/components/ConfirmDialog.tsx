@@ -46,29 +46,32 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx value={confirm}>
       {children}
-      <Modal visible={pending !== null} transparent animationType="fade" onRequestClose={() => close(false)}>
-        <Pressable
-          accessibilityLabel={t.common.cancel}
-          onPress={() => close(false)}
-          style={[styles.backdrop, { backgroundColor: colors.overlay }]}
-        >
-          {/* A Pressable so taps on the card don't reach the backdrop. */}
+      {/* Mounted only while asking: on web the newest modal is on top, and this has to be above an open sheet. */}
+      {pending ? (
+        <Modal visible transparent animationType="fade" onRequestClose={() => close(false)}>
           <Pressable
-            accessibilityRole="alert"
-            onPress={() => {}}
-            style={[styles.card, { backgroundColor: colors.card }, elevation(colors, 'large')]}
+            accessibilityLabel={t.common.cancel}
+            onPress={() => close(false)}
+            style={[styles.backdrop, { backgroundColor: colors.overlay }]}
           >
-            <Heading level={3}>
-              {pending?.title}
-            </Heading>
-            <Txt tone="muted">{pending?.message}</Txt>
-            <View style={styles.actions}>
-              <Button label={t.common.cancel} variant="outline" onPress={() => close(false)} />
-              <Button label={pending?.confirmLabel ?? ''} variant="danger" onPress={() => close(true)} />
-            </View>
+            {/* A Pressable so taps on the card don't reach the backdrop. */}
+            <Pressable
+              accessibilityRole="alert"
+              onPress={() => {}}
+              style={[styles.card, { backgroundColor: colors.card }, elevation(colors, 'large')]}
+            >
+              <Heading level={3}>
+                {pending.title}
+              </Heading>
+              <Txt tone="muted">{pending.message}</Txt>
+              <View style={styles.actions}>
+                <Button label={t.common.cancel} variant="outline" onPress={() => close(false)} />
+                <Button label={pending.confirmLabel} variant="danger" onPress={() => close(true)} />
+              </View>
+            </Pressable>
           </Pressable>
-        </Pressable>
-      </Modal>
+        </Modal>
+      ) : null}
     </Ctx>
   );
 }

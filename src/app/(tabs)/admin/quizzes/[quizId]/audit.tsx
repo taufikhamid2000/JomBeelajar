@@ -32,7 +32,7 @@ function Body({ id }: { id: string }) {
               <Card>
                 <Heading level={4}>{q.verified ? 'Unverify' : 'Verify'}</Heading>
                 <Txt size="small" tone="muted">{q.verified ? 'Students will stop earning XP from it.' : 'Students will start earning XP from it.'}</Txt>
-                <Field label="Reason (optional)" value={reason} onChangeText={setReason} />
+                <Field label="Reason (optional)" maxLength={500} value={reason} onChangeText={setReason} />
                 <Button label={q.verified ? 'Unverify quiz' : 'Verify quiz'} variant={q.verified ? 'danger' : 'primary'} icon={q.verified ? 'close' : 'checkmark'} loading={busy}
                   onPress={async () => { if (await act(() => setVerified(id, q.verified ? 'unverify' : 'verify', reason), q.verified ? 'Quiz unverified' : 'Quiz verified')) { setReason(''); quiz.refresh(); } }} />
               </Card>

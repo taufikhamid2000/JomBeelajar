@@ -10,7 +10,7 @@ export async function POST(
   try {
     const { quizId } = await params;
     const body = await request.json();
-    const { text, type, orderIndex, answers } = body;
+    const { id, text, type, orderIndex, answers } = body;
 
     if (!text || !type || !Array.isArray(answers)) {
       return NextResponse.json(
@@ -26,7 +26,7 @@ export async function POST(
 
     const result = await createQuestion(
       quizId,
-      { text, type, orderIndex: orderIndex ?? 0, answers },
+      { id, text, type, orderIndex: orderIndex ?? 0, answers },
       token
     );
     return NextResponse.json(result);

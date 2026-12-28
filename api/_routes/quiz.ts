@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { topicId, name, timeLimit, difficulty, isPublic } = body;
+    const { id, topicId, name, timeLimit, difficulty, isPublic } = body;
 
     if (!topicId || !name) {
       return NextResponse.json(
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     }
 
     const result = await createQuiz(
-      { topicId, name, timeLimit, difficulty, isPublic },
+      { id, topicId, name, timeLimit, difficulty, isPublic },
       session.access_token
     );
 

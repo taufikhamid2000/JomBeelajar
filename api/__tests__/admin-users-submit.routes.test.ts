@@ -159,15 +159,15 @@ describe('POST /api/quiz/[quizId]/submit', () => {
     expect(mockSubmitAttempt).not.toHaveBeenCalled();
   });
 
-  it('forwards answers, time and the access token, returning the API result', async () => {
+  it('forwards the attempt id, answers, time and the access token, returning the API result', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u' } } });
     mockGetSession.mockResolvedValue({ data: { session: { access_token: 'TOK' } } });
     mockSubmitAttempt.mockResolvedValue({ score: 3 });
-    const res = await call({ answers: [{ questionId: 'a', selectedAnswerIds: ['o'] }], timeTaken: 12 });
+    const res = await call({ id: 'attempt', answers: [{ questionId: 'a', selectedAnswerIds: ['o'] }], timeTaken: 12 });
     expect(await res.json()).toEqual({ score: 3 });
     expect(mockSubmitAttempt).toHaveBeenCalledWith(
       'q1',
-      { answers: [{ questionId: 'a', selectedAnswerIds: ['o'] }], timeTaken: 12 },
+      { id: 'attempt', answers: [{ questionId: 'a', selectedAnswerIds: ['o'] }], timeTaken: 12 },
       'TOK'
     );
   });

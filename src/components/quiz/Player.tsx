@@ -8,10 +8,12 @@ import { Page } from '@/components/Page';
 import { Screen } from '@/components/Screen';
 import { Sheet } from '@/components/Sheet';
 import { Banner, Button, Card, EmptyState, Heading, IconButton, InfoRow, Txt } from '@/components/ui';
+import { useLeaveGuard } from '@/components/useLeaveGuard';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n';
 import { clock, pick, playable, shuffle, toAnswers } from '@/lib/play';
+import { newId } from '@/lib/once';
 import { invalidate } from '@/lib/query';
 import { DEFAULT_QUIZ_TIME_LIMIT_MINUTES } from '@/lib/quizConfig';
 import { toast } from '@/lib/toast';
@@ -83,6 +85,9 @@ function Playing({ quizId, questions, limit, started, onLeave, onSignIn, onDone 
   const [left, setLeft] = useState(limit);
   const [asking, setAsking] = useState(false);
   const working = useRef(false);
+  // One id for this play: finishing again after a lost reply counts once.
+  const [attemptId] = useState(newId);
+  useLeaveGuard(Object.keys(answers).length > 0);
 
   const q = questions[index];
   const chosen = answers[q.id] ?? [];
@@ -97,7 +102,7 @@ function Playing({ quizId, questions, limit, started, onLeave, onSignIn, onDone 
     working.current = true;
     setBusy(true);
     try {
-      const outcome = await api<AttemptResult>(`/api/quiz/${quizId}/submit`, 'POST', { answers: toAnswers(answers) });
+      const outcome = await api<AttemptResult>(`/api/quiz/${quizId}/submit`, 'POST', { id: attemptId, answers: toAnswers(answers) });
       invalidate('/api/dashboard', '/api/user-stats', '/api/me/progress', '/api/me/progress/summary', '/api/profile');
       onDone({ result: outcome, answers, seconds: Math.round((Date.now() - started) / 1000) });
     } catch {
@@ -106,7 +111,7 @@ function Playing({ quizId, questions, limit, started, onLeave, onSignIn, onDone 
       working.current = false;
       setBusy(false);
     }
-  }, [session, quizId, answers, started, onDone, t]);
+  }, [session, quizId, attemptId, answers, started, onDone, t]);
 
   // Counts from the clock, so a sleeping tab can't gain time. When it runs out, the quiz is sent once.
   useEffect(() => {

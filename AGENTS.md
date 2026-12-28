@@ -12,6 +12,13 @@ Solo-maintained repo: push commits directly to `main`, no feature branches or PR
 
 Do not run `npm start`, `npx expo start` or `npm run web` yourself, including via the Browser pane's preview tools. Rely on the checks above, and ask the owner to look when a change needs eyes.
 
+# Bad connections and unsaved text
+
+The same in every Jom app:
+- A save that adds a row goes through `once()` (`src/lib/once.ts`), so trying again after a lost reply can't add it twice. Rows saved in several steps share its id (`landed`, `partId`).
+- `Sheet` asks before typed text is lost. A page with a form calls `useLeaveGuard(dirty)` (`src/components/useLeaveGuard.ts`), and its returned function after a save, before navigating away.
+- Text fields people name things with have a `maxLength` (60 to 120; notes 500).
+
 # Shared UI
 
 The stack, theme structure and base components come from JomDuit and should keep matching it. When you fix a shared component here (`ui`, `Sheet`, `Toast`, `query`, ...), say whether the other Jom apps need the same fix. The sidebar (`SideBar`, `NavigationGroups`) is identical in every Jom app, so change it in all of them or not at all; only its main button, page list and who sees which page differ. The first browser render must match the exported HTML (light theme, English, 390px); the real state follows in `useLayoutEffect`.

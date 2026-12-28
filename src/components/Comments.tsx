@@ -5,6 +5,7 @@ import { Loaded } from '@/components/Loaded';
 import { useDate } from '@/components/QuizList';
 import { Choice } from '@/components/settings/parts';
 import { Button, Card, Field, Heading, Txt } from '@/components/ui';
+import { useLeaveGuard } from '@/components/useLeaveGuard';
 import { useAction, write } from '@/lib/action';
 import { useAuth } from '@/lib/auth';
 import { addComment, deleteComment, useComments, useMyComments, type Comment, type CommentKind } from '@/lib/comments';
@@ -47,6 +48,7 @@ export function Comments({ kind, about }: { kind: CommentKind; about: string }) 
   const [anonymous, setAnonymous] = useState(false);
   const [order, setOrder] = useState<'newest' | 'oldest'>('newest');
   const [shown, setShown] = useState(PAGE);
+  useLeaveGuard(!!text.trim());
   const user = session?.user;
   const author = user?.user_metadata?.name || user?.user_metadata?.full_name || t.guest;
   const post = async () => {

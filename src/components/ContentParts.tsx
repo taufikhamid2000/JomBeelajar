@@ -52,10 +52,10 @@ export function NewNodeSheet({ tree, kind, parentId = '', visible, onClose }: { 
   return (
     <Sheet visible={visible} onClose={onClose} title={`New ${ONE[kind]}`} footer={<Button label="Create" loading={busy} onPress={() => void save()} />}>
       <View style={{ gap: space.lg, padding: space.sm }}>
-        <Field label="Name" value={v.name} onChangeText={(name) => setV({ ...v, name })} />
+        <Field label="Name" maxLength={120} value={v.name} onChangeText={(name) => setV({ ...v, name })} />
         {parentKind(kind) ? <Select label={ONE[parentKind(kind)!]} value={v.parentId} options={parentOptions(tree, kind)} onChange={(p) => setV({ ...v, parentId: p })} /> : null}
         {kind === 'chapters' ? <Field label="Form" inputMode="numeric" value={v.form} onChangeText={(form) => setV({ ...v, form })} /> : null}
-        {kind === 'topics' ? null : <Field label="Description (optional)" multiline value={v.description} onChangeText={(description) => setV({ ...v, description })} />}
+        {kind === 'topics' ? null : <Field label="Description (optional)" maxLength={1000} multiline value={v.description} onChangeText={(description) => setV({ ...v, description })} />}
       </View>
     </Sheet>
   );

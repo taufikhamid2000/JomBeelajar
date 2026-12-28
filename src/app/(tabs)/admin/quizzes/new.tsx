@@ -6,8 +6,9 @@ import { Labelled } from '@/components/fields';
 import { Loaded } from '@/components/Loaded';
 import { Choice } from '@/components/settings/parts';
 import { Button, Card, Field } from '@/components/ui';
+import { useLeaveGuard } from '@/components/useLeaveGuard';
 import { useAction } from '@/lib/action';
-import { api, useApi } from '@/lib/api';
+import { create, useApi } from '@/lib/api';
 import { invalidate } from '@/lib/query';
 import type { Chapter, Subject } from '@/lib/types';
 
@@ -27,17 +28,19 @@ function Form() {
   const topics = (chapters.data?.chapters ?? []).flatMap((c) => (c.topics ?? []).map((t): [string, string] => [t.id, `${t.name} (Form ${c.form}, ${c.name})`]));
   const limit = Number(minutes);
   const ready = name.trim().length >= 5 && !!topic && Number.isInteger(limit) && limit >= 1 && limit <= 180;
+  useLeaveGuard(!!name.trim());
   const save = () =>
     act(async () => {
-      const { quizId } = await api<{ quizId: string }>('/api/quiz', 'POST', { topicId: topic, name: name.trim(), difficulty, timeLimit: limit * 60, isPublic: true });
+      const { quizId } = await create<{ quizId: string }>('/api/quiz', { topicId: topic, name: name.trim(), difficulty, timeLimit: limit * 60, isPublic: true });
       invalidate('admin-quizzes');
       router.replace(`/quiz/${slug}/${topic}/${quizId}/questions` as never);
+      setName('');
     });
   return (
     <Loaded query={subjects}>
       {(list) => (
         <Card>
-          <Field label="Name" hint="At least 5 characters" value={name} onChangeText={setName} />
+          <Field label="Name" maxLength={200} hint="At least 5 characters" value={name} onChangeText={setName} />
           <Select label="Subject" placeholder="Choose a subject" value={slug} options={list.map((s): [string, string] => [s.slug, s.name])} onChange={(v) => { setSlug(v); setTopic(''); }} />
           {slug ? <Select label="Topic" placeholder={chapters.loading ? 'Loading' : 'Choose a topic'} value={topic} options={topics} onChange={setTopic} /> : null}
           <Labelled label="Difficulty"><Choice options={[['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']]} value={difficulty} onChange={setDifficulty} /></Labelled>

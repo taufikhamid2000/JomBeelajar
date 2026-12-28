@@ -115,8 +115,8 @@ function Award({ visible, onClose, path }: { visible: boolean; onClose: () => vo
           </>
         ) : (
           <>
-            <Field label="Title" value={v.title} onChangeText={set('title')} />
-            <Field label="Description" value={v.description} onChangeText={set('description')} />
+            <Field label="Title" maxLength={120} value={v.title} onChangeText={set('title')} />
+            <Field label="Description" maxLength={500} value={v.description} onChangeText={set('description')} />
             <Field label="Icon (emoji)" value={v.icon} onChangeText={set('icon')} />
           </>
         )}

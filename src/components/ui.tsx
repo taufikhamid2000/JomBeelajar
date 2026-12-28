@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -34,6 +34,7 @@ import {
   type Weight,
 } from '@/theme/tokens';
 import { PressableScale } from './PressableScale';
+import { SheetTypedContext } from './sheetGuard';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 export type Tone = 'text' | 'muted' | 'faint' | 'primary' | 'danger' | 'accent' | 'success';
@@ -259,7 +260,7 @@ export function Button({
       ]}
     >
       {loading ? <ActivityIndicator size="small" color={fg} /> : icon ? <Ionicons name={icon} size={small ? 16 : 20} color={fg} /> : null}
-      <Text style={{ color: fg, ...text[small ? 'small' : 'standard'], fontWeight: weights.semibold }} numberOfLines={1}>
+      <Text style={{ color: fg, ...text[small ? 'small' : 'standard'], fontWeight: weights.semibold, flexShrink: 1, textAlign: 'center' }} numberOfLines={2}>
         {label}
       </Text>
       {!loading && endIcon ? <Ionicons name={endIcon} size={small ? 16 : 20} color={fg} /> : null}
@@ -417,6 +418,7 @@ export function Field({
 }: { label?: string; error?: string | null; hint?: string; right?: React.ReactNode } & TextInputProps) {
   const { colors } = useTheme();
   const [focus, setFocus] = useState(false);
+  const typed = useContext(SheetTypedContext);
   return (
     <View style={{ gap: space.sm }}>
       {label ? (
@@ -430,6 +432,10 @@ export function Field({
           aria-invalid={!!error}
           placeholderTextColor={colors.textFaint}
           {...input}
+          onChangeText={(v) => {
+            typed();
+            input.onChangeText?.(v);
+          }}
           onFocus={(e) => {
             setFocus(true);
             input.onFocus?.(e);
@@ -500,6 +506,7 @@ const styles = StyleSheet.create({
   button: {
     minHeight: TAP,
     paddingHorizontal: space.lg,
+    paddingVertical: space.xs,
     borderRadius: radius.md,
     borderWidth: 1,
     flexDirection: 'row',

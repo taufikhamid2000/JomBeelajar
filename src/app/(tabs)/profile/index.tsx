@@ -9,6 +9,7 @@ import { Protected } from '@/components/Protected';
 import { QuizList } from '@/components/QuizList';
 import { Choice } from '@/components/settings/parts';
 import { Button, Card, Field } from '@/components/ui';
+import { useLeaveGuard } from '@/components/useLeaveGuard';
 import { useAction, useRefreshOnFocus, write } from '@/lib/action';
 import { api, useApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -65,6 +66,7 @@ function Edit({ user }: { user: Profile }) {
   const [show, setShow] = useState(!!user.is_school_visible);
   const nameError = name.trim().length < 2 ? errors.name : null;
   const photoError = photo.trim() && !/^https:\/\/\S+$/.test(photo.trim()) ? t.photoError : null;
+  useLeaveGuard(name !== (user.display_name ?? '') || photo !== (user.avatar_url ?? ''));
   const save = () =>
     act(async () => {
       await api('/api/me', 'PATCH', { displayName: name.trim(), avatarUrl: photo.trim() });
@@ -74,8 +76,8 @@ function Edit({ user }: { user: Profile }) {
   return (
     <Card>
       <Avatar key={photo} name={name} url={photoError ? null : photo} size={64} />
-      <Field label={t.displayName} value={name} onChangeText={setName} autoComplete="nickname" error={nameError} />
-      <Field label={t.photo} hint={t.photoHint} value={photo} onChangeText={setPhoto} autoCapitalize="none" inputMode="url" error={photoError} />
+      <Field label={t.displayName} maxLength={60} value={name} onChangeText={setName} autoComplete="nickname" error={nameError} />
+      <Field label={t.photo} maxLength={500} hint={t.photoHint} value={photo} onChangeText={setPhoto} autoCapitalize="none" inputMode="url" error={photoError} />
       <Select label={t.school} value={school} onChange={setSchool} placeholder={t.chooseSchool} hint={t.typeToSearch}
         options={(schools.data ?? []).map((s): [string, string] => [s.id, `${s.name} (${s.district}, ${s.state})`]).sort((a, b) => a[1].localeCompare(b[1]))} />
       <Labelled label={t.showSchool}><Choice options={[['no', t.hidden], ['yes', t.shown]]} value={show ? 'yes' : 'no'} onChange={(v) => setShow(v === 'yes')} /></Labelled>
