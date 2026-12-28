@@ -10,6 +10,8 @@ import {
   getMyAchievements,
 } from '../_lib/backend';
 
+jest.mock('../_lib/http', () => ({ supabaseUrl: () => 'https://db.test', supabaseAnonKey: () => 'ANON' }));
+
 const mockFetchMock = jest.fn();
 beforeEach(() => {
   mockFetchMock.mockReset();
@@ -29,30 +31,31 @@ const fail = (status: number, body?: unknown) =>
   }) as unknown as Response;
 
 describe('JomBeelajar API client', () => {
-  it('sends no Authorization header for public reads, and Bearer for authed calls', async () => {
+  it('asks as a guest for public reads, and as the caller with a token', async () => {
     mockFetchMock.mockResolvedValue(ok({ id: 'q' }));
     await getQuizDetail('q1');
-    expect(mockFetchMock.mock.calls[0][0]).toMatch(/\/api\/v1\/quizzes\/q1$/);
-    expect(mockFetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined();
+    expect(mockFetchMock.mock.calls[0][0]).toMatch(/\/rest\/v1\/rpc\/api_quiz$/);
+    expect(mockFetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer ANON');
+    expect(mockFetchMock.mock.calls[0][1].headers['Content-Profile']).toBe('edubridge');
 
     await createQuiz({ topicId: 't', name: 'n' }, 'TOK');
     const init = mockFetchMock.mock.calls[1][1];
     expect(init.method).toBe('POST');
     expect(init.headers.Authorization).toBe('Bearer TOK');
-    expect(JSON.parse(init.body)).toEqual({ topicId: 't', name: 'n' });
+    expect(JSON.parse(init.body)).toEqual({ p_data: { topicId: 't', name: 'n' } });
   });
 
   it('returns undefined for empty (204) bodies', async () => {
     mockFetchMock.mockResolvedValue(ok(undefined));
     await expect(deleteQuestion('x', 't')).resolves.toBeUndefined();
     await expect(verifyQuiz('q', { verified: true }, 't')).resolves.toBeUndefined();
-    expect(mockFetchMock.mock.calls[0][1].method).toBe('DELETE');
+    expect(mockFetchMock.mock.calls[0][0]).toMatch(/rpc\/api_delete_question$/);
   });
 
-  it('includes status, path and server detail in errors (error preferred over message)', async () => {
-    mockFetchMock.mockResolvedValueOnce(fail(409, { error: '3 children block delete', message: 'm' }));
+  it('includes status, function and message in errors', async () => {
+    mockFetchMock.mockResolvedValueOnce(fail(409, { code: 'PT409', message: '3 children block delete' }));
     await expect(deleteQuestion('x', 't')).rejects.toThrow(
-      'JomBeelajar API 409: /api/v1/questions/x — 3 children block delete'
+      'JomBeelajar API 409: api_delete_question — 3 children block delete'
     );
     mockFetchMock.mockResolvedValueOnce(fail(400, { message: 'bad input' }));
     await expect(getMyAchievements('t')).rejects.toThrow(/JomBeelajar API 400: .* — bad input/);
@@ -60,9 +63,9 @@ describe('JomBeelajar API client', () => {
 
   it('omits detail when the error body is not JSON or has no message', async () => {
     mockFetchMock.mockResolvedValueOnce(fail(502));
-    await expect(getQuizDetail('q')).rejects.toThrow(/^JomBeelajar API 502: \/api\/v1\/quizzes\/q$/);
+    await expect(getQuizDetail('q')).rejects.toThrow(/^JomBeelajar API 502: api_quiz$/);
     mockFetchMock.mockResolvedValueOnce(fail(500, {}));
-    await expect(getQuizDetail('q')).rejects.toThrow(/^JomBeelajar API 500: \/api\/v1\/quizzes\/q$/);
+    await expect(getQuizDetail('q')).rejects.toThrow(/^JomBeelajar API 500: api_quiz$/);
   });
 
   it('maps a timeout to a 504 message and rethrows other network errors untouched', async () => {
@@ -76,7 +79,7 @@ describe('JomBeelajar API client', () => {
     await expect(getQuizDetail('q')).rejects.toBe(net);
   });
 
-  it('passes an abort signal so a cold API cannot hang the function', async () => {
+  it('passes an abort signal so a slow reply cannot hang the function', async () => {
     mockFetchMock.mockResolvedValue(ok({}));
     await submitAttempt('q', { answers: [] }, 't');
     expect(mockFetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);

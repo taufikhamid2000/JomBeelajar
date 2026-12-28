@@ -16,7 +16,7 @@ A gamified learning web app for Malaysian Form 4 and Form 5 (SPM) students, live
 ## Tech stack
 - Expo SDK 58, Expo Router and React Native Web, exported as a static site; TypeScript
 - Supabase for accounts and data
-- JomBeelajar-API (ASP.NET Core, on Render) for quiz scoring and content
+- Database functions (`edubridge.api_*`) for quiz scoring and roles
 - One Vercel function for every `/api/*` route
 - Jest and Playwright
 

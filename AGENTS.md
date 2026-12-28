@@ -2,7 +2,7 @@
 
 This is an Expo app (SDK 58, Expo Router, React Native Web, web only); it replaced the Next.js app on 2026-12-24. Verify changes with `npx tsc --noEmit`, `npx jest` and `npx expo export -p web` (all three must pass; CI runs them on every push to `main`). Check that Jest reports a test count: "No tests found" also exits 0. Pure logic is tested in `src/lib/__tests__`, API routes in `api/__tests__`. Expo APIs change every SDK: check the versioned docs first, and add packages with `npx expo install <pkg>`.
 
-`e2e/` (Playwright) renders the exported app and `api/` in CI on every push to `main`, against the live quiz server. Update it when you change a screen it covers. It checks that screens render, not that they look right, so still ask the owner to look at visual changes.
+`e2e/` (Playwright) renders the exported app and `api/` in CI on every push to `main`, against the live database. Update it when you change a screen it covers. It checks that screens render, not that they look right, so still ask the owner to look at visual changes.
 
 # Git workflow
 
@@ -49,8 +49,8 @@ Project docs live in `docs/`: PRD.md (product), TRD.md (technical), AFD.md (app 
 
 # API routes
 
-All `/api/*` URLs are served by one Vercel function, `api/index.ts`, because the plan limits functions per deployment: `vercel.json` rewrites them and `api/_lib/router.ts` picks the handler in `api/_routes/`. Add a route there by hand. Handlers check the caller themselves; most forward the session token to the JomBeelajar API, which enforces roles. The service-role key is only used in `api/`: never import `api/` from `src/`, and never give a secret an `EXPO_PUBLIC_` name. Imports inside `api/` need the `.js` ending. A response that depends on who is asking must not be `public` in `Cache-Control`.
+All `/api/*` URLs are served by one Vercel function, `api/index.ts`, because the plan limits functions per deployment: `vercel.json` rewrites them and `api/_lib/router.ts` picks the handler in `api/_routes/`. Add a route there by hand. Handlers check the caller themselves; most call the `edubridge.api_*` database functions with the caller's session token, and those enforce roles. The service-role key is only used in `api/`: never import `api/` from `src/`, and never give a secret an `EXPO_PUBLIC_` name. Imports inside `api/` need the `.js` ending. A response that depends on who is asking must not be `public` in `Cache-Control`.
 
 # Scores and roles
 
-Only the quiz server writes attempts, topic progress, XP and achievements. The database refuses those writes from a browser, and people can't change their own XP or school role, so never try to write them from `src/`. Correct answers must never reach a player before they check or submit.
+Only the `edubridge.api_*` database functions write attempts, topic progress, XP and achievements. The database refuses those writes from a browser, and people can't change their own XP or school role, so never try to write them from `src/`. Correct answers must never reach a player before they check or submit.

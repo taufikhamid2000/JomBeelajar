@@ -1,7 +1,7 @@
 import { expect, test as base, type Page } from '@playwright/test';
 import { hasTestCredentials, login, seen } from './login';
 
-/** Every page renders without a thrown error, at laptop and phone width, against the live quiz server. */
+/** Every page renders without a thrown error, at laptop and phone width, against the live database. */
 const test = base.extend<{ clean: void }>({
   clean: [
     async ({ page }, use) => {
@@ -14,7 +14,7 @@ const test = base.extend<{ clean: void }>({
   ],
 });
 
-// The quiz server sleeps when idle, so the first data can take a while.
+// The first data can take a while on a busy runner.
 const SLOW = { timeout: 45_000 };
 test.setTimeout(120_000);
 

@@ -86,8 +86,8 @@ describe('GET /api/quiz/[quizId]', () => {
     expect(raw).not.toMatch(/isCorrect|is_correct|correctOptionIds|because/);
     expect(raw).toContain('"Algebra"');
     expect(raw).toContain('"Maths"');
-    expect(mockFetchMock.mock.calls[0][0]).toMatch(/\/api\/v1\/quizzes\/quiz-1$/);
-    expect(mockFetchMock.mock.calls[0][1].headers).not.toHaveProperty('Authorization');
+    expect(mockFetchMock.mock.calls[0][0]).toMatch(/rpc\/api_quiz$/);
+    expect(mockFetchMock.mock.calls[0][1].headers.Authorization).toBe(`Bearer ${mockFetchMock.mock.calls[0][1].headers.apikey}`);
   });
 
   it('still serves the quiz when the breadcrumb lookup fails', async () => {

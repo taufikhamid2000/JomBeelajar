@@ -73,7 +73,7 @@ describe('POST /api/quiz/[quizId]/check', () => {
     expect(await res.json()).toEqual({ error: 'Internal server error' });
   });
 
-  it('works for guests: calls the public check endpoint without Authorization', async () => {
+  it('works for guests: checks with no personal token', async () => {
     apiReply(200, { isCorrect: true, correctOptionIds: ['a1'], explanation: null });
 
     const res = await call({ questionId: 'q1', selectedAnswerIds: ['a1'] });
@@ -81,10 +81,10 @@ describe('POST /api/quiz/[quizId]/check', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     const [url, opts] = mockFetchMock.mock.calls[0];
-    expect(url).toContain('/api/v1/quizzes/quiz-1/questions/q1/check');
+    expect(url).toContain('/rest/v1/rpc/api_check_answer');
     expect(opts.method).toBe('POST');
-    expect(JSON.parse(opts.body)).toEqual({ selectedAnswerIds: ['a1'] });
-    expect(opts.headers).not.toHaveProperty('Authorization');
+    expect(JSON.parse(opts.body)).toEqual({ p_quiz: 'quiz-1', p_question: 'q1', p_selected: ['a1'] });
+    expect(opts.headers.Authorization).toBe(`Bearer ${opts.headers.apikey}`);
   });
 
   it('forwards the session access token as a Bearer token when signed in', async () => {
@@ -104,7 +104,7 @@ describe('POST /api/quiz/[quizId]/check', () => {
     expect(mockFetchMock).toHaveBeenCalledTimes(1);
     const url: string = mockFetchMock.mock.calls[0][0];
     expect(url).not.toMatch(/author/);
-    expect(url).toMatch(/\/questions\/q1\/check$/);
+    expect(url).toMatch(/\/rpc\/api_check_answer$/);
   });
 
   it('returns the feedback for the one checked question', async () => {

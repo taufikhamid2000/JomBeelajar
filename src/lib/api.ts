@@ -10,7 +10,7 @@ export class ApiError extends Error {
 
 const RETRIES = 2;
 
-/** Calls this app's own /api functions with the session cookie. Reads retry while the backend wakes up. */
+/** Calls this app's own /api functions with the session cookie. Reads retry when the server fails. */
 export async function api<T>(path: string, method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET', body?: unknown): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(path, {

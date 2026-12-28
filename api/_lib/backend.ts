@@ -1,8 +1,4 @@
-const BASE_URL = process.env.JOMBEELAJAR_API_URL ?? '';
-
-// Kept under Vercel's 10s Hobby function limit so a slow API surfaces as a
-// handled error rather than a platform timeout.
-const API_TIMEOUT_MS = 8000;
+import { supabaseAnonKey, supabaseUrl } from './http.js';
 
 // ---- Types ----
 
@@ -172,74 +168,83 @@ export interface LeaderboardEntry {
   weeklyXp: number;
 }
 
-// ---- Core fetch ----
+// ---- Database ----
 
-async function apiFetch<T>(
-  path: string,
-  token: string | null,
-  options: RequestInit = {}
-): Promise<T> {
+// Kept under Vercel's 10s Hobby function limit so a slow reply surfaces as a
+// handled error rather than a platform timeout.
+const TIMEOUT_MS = 8000;
+
+/**
+ * One request to the edubridge schema, as the caller (or as a guest without a token).
+ * The rules live in the functions of supabase/migrations/20261228150000_quiz_functions.sql.
+ * Routes match on the status in the message: "JomBeelajar API 403: ...".
+ */
+async function request<T>(name: string, path: string, token: string | null, body?: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${BASE_URL}${path}`, {
-      // Fail fast on a cold-starting API (Render free tier sleeps when idle)
-      // instead of hanging until Vercel kills the function at its time limit.
-      signal: AbortSignal.timeout(API_TIMEOUT_MS),
-      ...options,
+    res = await fetch(`${supabaseUrl()}/rest/v1/${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...options.headers,
+        apikey: supabaseAnonKey(),
+        Authorization: `Bearer ${token ?? supabaseAnonKey()}`,
+        ...(body === undefined
+          ? { 'Accept-Profile': 'edubridge' }
+          : { 'Content-Type': 'application/json', 'Content-Profile': 'edubridge' }),
       },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch (err) {
     if (err instanceof Error && err.name === 'TimeoutError') {
-      throw new Error(`JomBeelajar API 504: ${path} — timed out after ${API_TIMEOUT_MS}ms`);
+      throw new Error(`JomBeelajar API 504: ${name} — timed out after ${TIMEOUT_MS}ms`);
     }
     throw err;
   }
 
   if (!res.ok) {
-    // Include the response body's error detail when present (e.g. 409
-    // delete-guard responses tell the caller how many children are blocking
-    // the delete) while keeping the "JomBeelajar API {status}" prefix callers match
-    // on via .includes('403') etc.
     let detail = '';
     try {
-      const body = await res.json();
-      detail = body?.error || body?.message || '';
+      detail = (await res.json())?.message || '';
     } catch {
       // no JSON body — ignore
     }
-    throw new Error(`JomBeelajar API ${res.status}: ${path}${detail ? ` — ${detail}` : ''}`);
+    throw new Error(`JomBeelajar API ${res.status}: ${name}${detail ? ` — ${detail}` : ''}`);
   }
 
-  // PATCH/DELETE may return 204 No Content or an empty body.
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+const call = <T>(fn: string, args: Record<string, unknown>, token: string | null) =>
+  request<T>(fn, `rpc/${fn}`, token, args);
+
+const read = <T>(table: string, query: string) => request<T[]>(table, `${table}?${query}`, null);
+
+const id = encodeURIComponent;
+
 // ---- Endpoints ----
 
 export function createQuiz(payload: CreateQuizPayload, token: string | null) {
-  return apiFetch<{ id: string }>('/api/v1/quizzes', token, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  return call<{ id: string }>('api_create_quiz', { p_data: payload }, token);
 }
 
-export function getTopicQuizzes(topicId: string) {
-  return apiFetch<JomBeelajarApiQuiz[]>(`/api/v1/topics/${topicId}/quizzes`, null);
+export async function getTopicQuizzes(topicId: string): Promise<JomBeelajarApiQuiz[]> {
+  // What a guest sees: public, verified quizzes.
+  const rows = await read<Omit<JomBeelajarApiQuiz, 'questionCount'> & { questions: { count: number }[] }>(
+    'quizzes',
+    `select=id,topicId:topic_id,name,verified,difficulty,isPublic:is_public,questions(count)&topic_id=eq.${id(topicId)}&verified=is.true&is_public=is.true&order=name`
+  );
+  return rows.map(({ questions, ...quiz }) => ({ ...quiz, questionCount: questions[0]?.count ?? 0 }));
 }
 
 export function getQuizDetail(quizId: string) {
-  return apiFetch<QuizDetail>(`/api/v1/quizzes/${quizId}`, null);
+  return call<QuizDetail>('api_quiz', { p_quiz: quizId }, null);
 }
 
 // Author/moderator-only quiz view — includes isCorrect on every answer.
 // Use for the quiz editor; never expose this response to non-owners.
 export function getQuizAuthorDetail(quizId: string, token: string | null) {
-  return apiFetch<QuizAuthorDetail>(`/api/v1/quizzes/${quizId}/author`, token);
+  return call<QuizAuthorDetail>('api_quiz_author', { p_quiz: quizId }, token);
 }
 
 export function updateQuiz(
@@ -247,10 +252,7 @@ export function updateQuiz(
   payload: UpdateQuizPayload,
   token: string | null
 ) {
-  return apiFetch<QuizDetail>(`/api/v1/quizzes/${quizId}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
+  return call<{ id: string }>('api_update_quiz', { p_quiz: quizId, p_data: payload }, token);
 }
 
 export function createQuestion(
@@ -258,10 +260,7 @@ export function createQuestion(
   payload: CreateQuestionPayload,
   token: string | null
 ) {
-  return apiFetch<{ id: string }>(`/api/v1/quizzes/${quizId}/questions`, token, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  return call<{ id: string }>('api_create_question', { p_quiz: quizId, p_data: payload }, token);
 }
 
 export function updateQuestion(
@@ -269,16 +268,11 @@ export function updateQuestion(
   payload: UpdateQuestionPayload,
   token: string | null
 ) {
-  return apiFetch<void>(`/api/v1/questions/${questionId}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
+  return call<void>('api_update_question', { p_question: questionId, p_data: payload }, token);
 }
 
 export function deleteQuestion(questionId: string, token: string | null) {
-  return apiFetch<void>(`/api/v1/questions/${questionId}`, token, {
-    method: 'DELETE',
-  });
+  return call<void>('api_delete_question', { p_question: questionId }, token);
 }
 
 export function createAnswer(
@@ -286,11 +280,7 @@ export function createAnswer(
   payload: CreateAnswerPayload,
   token: string | null
 ) {
-  return apiFetch<{ id: string }>(
-    `/api/v1/questions/${questionId}/answers`,
-    token,
-    { method: 'POST', body: JSON.stringify(payload) }
-  );
+  return call<{ id: string }>('api_create_answer', { p_question: questionId, p_data: payload }, token);
 }
 
 export function updateAnswer(
@@ -298,16 +288,11 @@ export function updateAnswer(
   payload: UpdateAnswerPayload,
   token: string | null
 ) {
-  return apiFetch<void>(`/api/v1/answers/${answerId}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
+  return call<void>('api_update_answer', { p_answer: answerId, p_data: payload }, token);
 }
 
 export function deleteAnswer(answerId: string, token: string | null) {
-  return apiFetch<void>(`/api/v1/answers/${answerId}`, token, {
-    method: 'DELETE',
-  });
+  return call<void>('api_delete_answer', { p_answer: answerId }, token);
 }
 
 export function getAuditComments(
@@ -315,10 +300,7 @@ export function getAuditComments(
   entityId: string,
   token: string | null
 ) {
-  return apiFetch<JomBeelajarApiAuditComment[]>(
-    `/api/v1/${entity}/${entityId}/comments`,
-    token
-  );
+  return call<JomBeelajarApiAuditComment[]>('api_audit_comments', { p_entity: entity, p_id: entityId }, token);
 }
 
 export function addAuditComment(
@@ -327,10 +309,10 @@ export function addAuditComment(
   payload: CreateAuditCommentPayload,
   token: string | null
 ) {
-  return apiFetch<JomBeelajarApiAuditComment>(
-    `/api/v1/${entity}/${entityId}/comments`,
-    token,
-    { method: 'POST', body: JSON.stringify(payload) }
+  return call<JomBeelajarApiAuditComment>(
+    'api_add_audit_comment',
+    { p_entity: entity, p_id: entityId, p_text: payload.commentText, p_type: payload.commentType },
+    token
   );
 }
 
@@ -341,18 +323,15 @@ export function resolveAuditComment(
   isResolved: boolean,
   token: string | null
 ) {
-  return apiFetch<JomBeelajarApiAuditComment>(
-    `/api/v1/${entity}/${entityId}/comments/${commentId}`,
-    token,
-    { method: 'PATCH', body: JSON.stringify({ isResolved }) }
+  return call<{ id: string }>(
+    'api_resolve_audit_comment',
+    { p_entity: entity, p_id: entityId, p_comment: commentId, p_resolved: isResolved },
+    token
   );
 }
 
 export function getQuizVerificationLog(quizId: string, token: string | null) {
-  return apiFetch<JomBeelajarApiVerificationLogEntry[]>(
-    `/api/v1/quizzes/${quizId}/verification-log`,
-    token
-  );
+  return call<JomBeelajarApiVerificationLogEntry[]>('api_verification_log', { p_quiz: quizId }, token);
 }
 
 export interface VerifyQuizPayload {
@@ -367,10 +346,11 @@ export function verifyQuiz(
   payload: VerifyQuizPayload,
   token: string | null
 ) {
-  return apiFetch<void>(`/api/v1/quizzes/${quizId}/verify`, token, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  return call<void>(
+    'api_verify_quiz',
+    { p_quiz: quizId, p_verified: payload.verified, p_feedback: payload.feedback ?? null },
+    token
+  );
 }
 
 // Awarded-achievement rows (per user). A real catalog now exists too —
@@ -402,16 +382,13 @@ export type AwardAchievementPayload =
     };
 
 export function getMyAchievements(token: string | null) {
-  return apiFetch<JomBeelajarApiAchievement[]>('/api/v1/me/achievements', token);
+  return call<JomBeelajarApiAchievement[]>('api_achievements', {}, token);
 }
 
 // Public — achievement badges aren't sensitive, and profile pages need to
 // show other users' earned badges. Safe to call with token: null.
 export function getUserAchievements(userId: string, token: string | null) {
-  return apiFetch<JomBeelajarApiAchievement[]>(
-    `/api/v1/users/${userId}/achievements`,
-    token
-  );
+  return call<JomBeelajarApiAchievement[]>('api_achievements', { p_user: userId }, token);
 }
 
 // Moderator-only.
@@ -420,11 +397,7 @@ export function awardAchievement(
   payload: AwardAchievementPayload,
   token: string | null
 ) {
-  return apiFetch<JomBeelajarApiAchievement>(
-    `/api/v1/users/${userId}/achievements`,
-    token,
-    { method: 'POST', body: JSON.stringify(payload) }
-  );
+  return call<JomBeelajarApiAchievement>('api_award_achievement', { p_user: userId, p_data: payload }, token);
 }
 
 // Achievement catalog — template definitions admins manage, referenced by
@@ -447,9 +420,9 @@ export interface CatalogAchievementPayload {
 }
 
 export function getAchievementCatalog() {
-  return apiFetch<JomBeelajarApiAchievementCatalogEntry[]>(
-    '/api/v1/achievements',
-    null
+  return read<JomBeelajarApiAchievementCatalogEntry>(
+    'achievement_catalog',
+    'select=id,achievementType:achievement_type,title,description,icon,maxProgress:max_progress&order=title'
   );
 }
 
@@ -457,11 +430,7 @@ export function createCatalogAchievement(
   payload: CatalogAchievementPayload,
   token: string | null
 ) {
-  return apiFetch<JomBeelajarApiAchievementCatalogEntry>(
-    '/api/v1/achievements',
-    token,
-    { method: 'POST', body: JSON.stringify(payload) }
-  );
+  return call<JomBeelajarApiAchievementCatalogEntry>('api_save_content', { p_kind: 'achievements', p_id: null, p_data: payload }, token);
 }
 
 export function updateCatalogAchievement(
@@ -469,17 +438,11 @@ export function updateCatalogAchievement(
   payload: Partial<CatalogAchievementPayload>,
   token: string | null
 ) {
-  return apiFetch<JomBeelajarApiAchievementCatalogEntry>(
-    `/api/v1/achievements/${id}`,
-    token,
-    { method: 'PATCH', body: JSON.stringify(payload) }
-  );
+  return call<JomBeelajarApiAchievementCatalogEntry>('api_save_content', { p_kind: 'achievements', p_id: id, p_data: payload }, token);
 }
 
 export function deleteCatalogAchievement(id: string, token: string | null) {
-  return apiFetch<void>(`/api/v1/achievements/${id}`, token, {
-    method: 'DELETE',
-  });
+  return call<void>('api_delete_content', { p_kind: 'achievements', p_id: id }, token);
 }
 
 export function submitAttempt(
@@ -487,35 +450,26 @@ export function submitAttempt(
   payload: SubmitAttemptPayload,
   token: string | null
 ) {
-  return apiFetch<AttemptResult>(`/api/v1/quizzes/${quizId}/attempts`, token, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  return call<AttemptResult>('api_submit_attempt', { p_quiz: quizId, p_data: payload }, token);
 }
 
 export function getMyProgress(token: string | null) {
-  return apiFetch<TopicProgress[]>('/api/v1/me/progress', token);
+  return call<TopicProgress[]>('api_my_progress', {}, token);
 }
 
 // displayName/avatarUrl only — schoolRole is deliberately not editable here
 // (privilege-escalation risk: schoolRole drives Moderator/Admin authorization).
 export function updateMe(payload: UpdateMePayload, token: string | null) {
-  return apiFetch<{ id: string }>('/api/v1/me', token, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
+  return call<{ id: string }>('api_update_me', { p_data: payload }, token);
 }
 
 export function getLeaderboard(
   token: string | null,
   options: { period?: 'weekly'; limit?: number } = {}
 ) {
-  const params = new URLSearchParams();
-  if (options.period) params.set('period', options.period);
-  if (options.limit) params.set('limit', String(options.limit));
-  const qs = params.toString();
-  return apiFetch<LeaderboardEntry[]>(
-    `/api/v1/leaderboard${qs ? `?${qs}` : ''}`,
+  return call<LeaderboardEntry[]>(
+    'api_leaderboard',
+    { p_weekly: options.period === 'weekly', p_limit: options.limit ?? 20 },
     token
   );
 }
@@ -579,19 +533,38 @@ export interface SchoolPayload {
   totalStudents?: number;
 }
 
-export function getSchools() {
-  return apiFetch<JomBeelajarApiSchool[]>('/api/v1/schools', null);
+type SchoolRow = Omit<JomBeelajarApiSchoolDetail, 'averageScore' | 'participationRate' | 'activeStudents' | 'stats'> & {
+  stats: (JomBeelajarApiSchoolStats & Pick<JomBeelajarApiSchool, 'averageScore' | 'participationRate' | 'activeStudents'>) | null;
+};
+
+const schools = (one?: string) =>
+  read<SchoolRow>(
+    'schools',
+    `select=id,name,type,code,district,state,address,website,phone,principalName:principal_name,totalStudents:total_students,stats:school_stats(averageScore:average_score,participationRate:participation_rate,totalQuizzesTaken:total_quizzes_taken,totalQuestionsAnswered:total_questions_answered,correctAnswers:correct_answers,activeStudents:active_students,lastCalculatedAt:last_calculated_at)&order=name${one ? `&id=eq.${id(one)}` : ''}`
+  );
+
+export async function getSchools(): Promise<JomBeelajarApiSchool[]> {
+  return (await schools()).map(({ stats, ...s }) => ({
+    id: s.id,
+    name: s.name,
+    type: s.type,
+    district: s.district,
+    state: s.state,
+    averageScore: stats?.averageScore ?? 0,
+    participationRate: stats?.participationRate ?? 0,
+    activeStudents: stats?.activeStudents ?? 0,
+  }));
 }
 
-export function getSchoolDetail(id: string) {
-  return apiFetch<JomBeelajarApiSchoolDetail>(`/api/v1/schools/${id}`, null);
+export async function getSchoolDetail(schoolId: string): Promise<JomBeelajarApiSchoolDetail> {
+  const [school] = await schools(schoolId);
+  if (!school) throw new Error('JomBeelajar API 404: schools');
+  const { averageScore = 0, participationRate = 0, activeStudents = 0 } = school.stats ?? {};
+  return { ...school, averageScore, participationRate, activeStudents };
 }
 
 export function createSchool(payload: SchoolPayload, token: string | null) {
-  return apiFetch<JomBeelajarApiSchoolDetail>('/api/v1/schools', token, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  return call<JomBeelajarApiSchoolDetail>('api_save_content', { p_kind: 'schools', p_id: null, p_data: payload }, token);
 }
 
 export function updateSchool(
@@ -599,16 +572,11 @@ export function updateSchool(
   payload: Partial<SchoolPayload>,
   token: string | null
 ) {
-  return apiFetch<JomBeelajarApiSchoolDetail>(`/api/v1/schools/${id}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
+  return call<JomBeelajarApiSchoolDetail>('api_save_content', { p_kind: 'schools', p_id: id, p_data: payload }, token);
 }
 
 export function deleteSchool(id: string, token: string | null) {
-  return apiFetch<void>(`/api/v1/schools/${id}`, token, {
-    method: 'DELETE',
-  });
+  return call<void>('api_delete_content', { p_kind: 'schools', p_id: id }, token);
 }
 
 // Dashboard aggregate stats, backed by JomBeelajar API's mv_user_dashboard_stats.
@@ -622,7 +590,7 @@ export interface JomBeelajarApiUserStats {
 }
 
 export function getMyStats(token: string | null) {
-  return apiFetch<JomBeelajarApiUserStats>('/api/v1/me/stats', token);
+  return call<JomBeelajarApiUserStats>('api_my_stats', {}, token);
 }
 
 // JomBeelajar API is authoritative for xp/level/dailyXp/weeklyXp/lastQuizDate —
@@ -641,7 +609,7 @@ export interface JomBeelajarApiMe {
 }
 
 export function getMe(token: string | null) {
-  return apiFetch<JomBeelajarApiMe>('/api/v1/me', token);
+  return call<JomBeelajarApiMe>('api_me', {}, token);
 }
 
 // Attempt history. topic/subject were added to the response after we
@@ -660,7 +628,7 @@ export interface JomBeelajarApiAttempt {
 }
 
 export function getMyAttempts(token: string | null) {
-  return apiFetch<JomBeelajarApiAttempt[]>('/api/v1/me/attempts', token);
+  return call<JomBeelajarApiAttempt[]>('api_my_attempts', {}, token);
 }
 
 // Content tree CRUD (moderator-only). Deletes are guarded server-side —
@@ -678,10 +646,7 @@ export interface SubjectPayload {
 }
 
 export function createApiSubject(payload: SubjectPayload, token: string | null) {
-  return apiFetch<{ id: string }>('/api/v1/subjects', token, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  return call<{ id: string }>('api_save_content', { p_kind: 'subjects', p_id: null, p_data: payload }, token);
 }
 
 export function updateApiSubject(
@@ -689,16 +654,11 @@ export function updateApiSubject(
   payload: Partial<SubjectPayload>,
   token: string | null
 ) {
-  return apiFetch<{ id: string }>(`/api/v1/subjects/${id}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
+  return call<{ id: string }>('api_save_content', { p_kind: 'subjects', p_id: id, p_data: payload }, token);
 }
 
 export function deleteApiSubject(id: string, token: string | null) {
-  return apiFetch<void>(`/api/v1/subjects/${id}`, token, {
-    method: 'DELETE',
-  });
+  return call<void>('api_delete_content', { p_kind: 'subjects', p_id: id }, token);
 }
 
 export interface ChapterPayload {
@@ -710,10 +670,7 @@ export interface ChapterPayload {
 }
 
 export function createApiChapter(payload: ChapterPayload, token: string | null) {
-  return apiFetch<{ id: string }>('/api/v1/chapters', token, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  return call<{ id: string }>('api_save_content', { p_kind: 'chapters', p_id: null, p_data: payload }, token);
 }
 
 export function updateApiChapter(
@@ -721,16 +678,11 @@ export function updateApiChapter(
   payload: Partial<ChapterPayload>,
   token: string | null
 ) {
-  return apiFetch<{ id: string }>(`/api/v1/chapters/${id}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
+  return call<{ id: string }>('api_save_content', { p_kind: 'chapters', p_id: id, p_data: payload }, token);
 }
 
 export function deleteApiChapter(id: string, token: string | null) {
-  return apiFetch<void>(`/api/v1/chapters/${id}`, token, {
-    method: 'DELETE',
-  });
+  return call<void>('api_delete_content', { p_kind: 'chapters', p_id: id }, token);
 }
 
 export interface TopicPayload {
@@ -743,10 +695,7 @@ export interface TopicPayload {
 }
 
 export function createApiTopic(payload: TopicPayload, token: string | null) {
-  return apiFetch<{ id: string }>('/api/v1/topics', token, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  return call<{ id: string }>('api_save_content', { p_kind: 'topics', p_id: null, p_data: payload }, token);
 }
 
 export function updateApiTopic(
@@ -754,16 +703,11 @@ export function updateApiTopic(
   payload: Partial<TopicPayload>,
   token: string | null
 ) {
-  return apiFetch<{ id: string }>(`/api/v1/topics/${id}`, token, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
+  return call<{ id: string }>('api_save_content', { p_kind: 'topics', p_id: id, p_data: payload }, token);
 }
 
 export function deleteApiTopic(id: string, token: string | null) {
-  return apiFetch<void>(`/api/v1/topics/${id}`, token, {
-    method: 'DELETE',
-  });
+  return call<void>('api_delete_content', { p_kind: 'topics', p_id: id }, token);
 }
 
 // Content tree reads — public, confirmed live against the real API (no
@@ -801,21 +745,28 @@ export interface JomBeelajarApiTopicListEntry {
   orderIndex: number;
 }
 
-export function getSubjectsList() {
-  return apiFetch<JomBeelajarApiSubjectListEntry[]>('/api/v1/subjects', null);
+export async function getSubjectsList(): Promise<JomBeelajarApiSubjectListEntry[]> {
+  const rows = await read<JomBeelajarApiSubjectListEntry>(
+    'subjects',
+    'select=id,name,slug,description,icon,category,orderIndex:order_index,isDisabled:is_disabled,categoryPriority:category_priority&is_disabled=is.false&order=name'
+  );
+  return rows.sort(
+    (a, b) =>
+      (a.categoryPriority ?? 999) - (b.categoryPriority ?? 999) || (a.orderIndex ?? 0) - (b.orderIndex ?? 0)
+  );
 }
 
 export function getSubjectChapters(subjectId: string) {
-  return apiFetch<JomBeelajarApiChapterListEntry[]>(
-    `/api/v1/subjects/${subjectId}/chapters`,
-    null
+  return read<JomBeelajarApiChapterListEntry>(
+    'chapters',
+    `select=id,subjectId:subject_id,name,form,orderIndex:order_index,description&subject_id=eq.${id(subjectId)}&order=order_index`
   );
 }
 
 export function getChapterTopics(chapterId: string) {
-  return apiFetch<JomBeelajarApiTopicListEntry[]>(
-    `/api/v1/chapters/${chapterId}/topics`,
-    null
+  return read<JomBeelajarApiTopicListEntry>(
+    'topics',
+    `select=id,chapterId:chapter_id,name,description,difficultyLevel:difficulty_level,timeEstimateMinutes:time_estimate_minutes,orderIndex:order_index&chapter_id=eq.${id(chapterId)}&order=order_index`
   );
 }
 
@@ -830,11 +781,21 @@ export interface JomBeelajarApiTopicBreadcrumb {
   subjectName: string | null;
 }
 
-export function getTopicBreadcrumb(topicId: string) {
-  return apiFetch<JomBeelajarApiTopicBreadcrumb>(
-    `/api/v1/topics/${topicId}/breadcrumb`,
-    null
-  );
+export async function getTopicBreadcrumb(topicId: string): Promise<JomBeelajarApiTopicBreadcrumb> {
+  const [t] = await read<{
+    id: string;
+    name: string;
+    chapter: { id: string; name: string; subject: { id: string; name: string } | null } | null;
+  }>('topics', `select=id,name,chapter:chapters(id,name,subject:subjects(id,name))&id=eq.${id(topicId)}`);
+  if (!t) throw new Error('JomBeelajar API 404: topics');
+  return {
+    id: t.id,
+    name: t.name,
+    chapterId: t.chapter?.id ?? null,
+    chapterName: t.chapter?.name ?? null,
+    subjectId: t.chapter?.subject?.id ?? null,
+    subjectName: t.chapter?.subject?.name ?? null,
+  };
 }
 
 // Full nested subjects -> chapters -> topics tree in one call, for admin UIs
@@ -869,7 +830,7 @@ export interface JomBeelajarApiSubjectTreeEntry {
 }
 
 export function getContentTree(token: string | null) {
-  return apiFetch<JomBeelajarApiSubjectTreeEntry[]>('/api/v1/content-tree', token);
+  return call<JomBeelajarApiSubjectTreeEntry[]>('api_content_tree', {}, token);
 }
 
 // Cross-quiz moderator dashboard aggregate — every other audit endpoint is
@@ -885,7 +846,7 @@ export interface JomBeelajarApiAuditSummary {
 }
 
 export function getAuditSummary(token: string | null) {
-  return apiFetch<JomBeelajarApiAuditSummary>('/api/v1/admin/audit-summary', token);
+  return call<JomBeelajarApiAuditSummary>('api_audit_summary', {}, token);
 }
 
 // Review queue: all unverified quizzes with ancestry + a rolled-up
@@ -905,10 +866,7 @@ export interface JomBeelajarApiUnverifiedQuiz {
 }
 
 export function getUnverifiedQuizzes(token: string | null) {
-  return apiFetch<JomBeelajarApiUnverifiedQuiz[]>(
-    '/api/v1/admin/quizzes/unverified',
-    token
-  );
+  return call<JomBeelajarApiUnverifiedQuiz[]>('api_unverified_quizzes', {}, token);
 }
 
 // Per-question feedback while playing. Anonymous-friendly (guests can play);
@@ -926,10 +884,10 @@ export function checkAnswer(
   selectedAnswerIds: string[],
   token: string | null
 ) {
-  return apiFetch<CheckAnswerResult>(
-    `/api/v1/quizzes/${quizId}/questions/${questionId}/check`,
-    token,
-    { method: 'POST', body: JSON.stringify({ selectedAnswerIds }) }
+  return call<CheckAnswerResult>(
+    'api_check_answer',
+    { p_quiz: quizId, p_question: questionId, p_selected: selectedAnswerIds },
+    token
   );
 }
 
@@ -960,8 +918,5 @@ export interface JomBeelajarApiProgressSummary {
 }
 
 export function getMyProgressSummary(token: string | null) {
-  return apiFetch<JomBeelajarApiProgressSummary>('/api/v1/me/progress/summary', token, {
-    // Fail fast on a cold-starting API instead of hitting the platform timeout.
-    signal: AbortSignal.timeout(8000),
-  });
+  return call<JomBeelajarApiProgressSummary>('api_my_progress_summary', {}, token);
 }

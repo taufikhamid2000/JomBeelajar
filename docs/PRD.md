@@ -38,7 +38,7 @@ SPM revision material is scattered and unengaging. Short quizzes with XP, streak
 
 ## Key requirements
 - **Answers stay hidden:** correct answers never reach a player before they check or submit.
-- **Scores can be trusted:** only the quiz server writes attempts, progress, XP and achievements.
+- **Scores can be trusted:** only the database's own functions write attempts, progress, XP and achievements.
 - **Verified content:** unverified quizzes give no XP. Moderators verify, audit and comment.
 - **Roles:** user, moderator, admin, and teachers for their own school.
 - **Languages:** English and Bahasa Melayu for students; the staff area is English only.

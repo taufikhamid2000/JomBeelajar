@@ -1,7 +1,7 @@
 /**
  * Pure permission helpers (no Supabase / server imports, safe anywhere).
  *
- * Mirrors JomBeelajar-API docs/AUTHORIZATION.md:
+ * Mirrors the role checks in supabase/migrations/20261228150000_quiz_functions.sql:
  *  - Platform staff = admin (user_roles / school_role 'admin') or
  *    user_roles.moderator. They are unscoped.
  *  - Teachers (school_role 'teacher', no admin/moderator role) may verify,

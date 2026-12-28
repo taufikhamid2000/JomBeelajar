@@ -17,7 +17,7 @@ export default function SiteSettings() {
   const q = useQuery('site-config', async () => unwrap(await supabase.from('site_config').select('id, config')) as { id: string; config: Config }[]);
   return (
     <AdminPage title="Site settings">
-      <Txt size="small" tone="muted">These are saved to the database. The quiz server and this app don’t read them yet, so changing them doesn’t change how XP is given.</Txt>
+      <Txt size="small" tone="muted">These are saved to the database. Nothing reads them yet, so changing them doesn’t change how XP is given.</Txt>
       <Loaded query={q}>{(rows) => SECTIONS.map((s) => <Form key={s.id} section={s} config={rows.find((r) => r.id === s.id)?.config ?? {}} />)}</Loaded>
     </AdminPage>
   );

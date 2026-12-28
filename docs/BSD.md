@@ -4,8 +4,8 @@ The live database is the authority. Checked against it on 2026-12-24.
 
 ## Where it lives
 - **Database:** Supabase Postgres, project `master_db`, shared with the other Jom apps. This app uses schema `edubridge`.
-- **JomBeelajar-API:** ASP.NET Core (.NET 10) with EF Core, on Render, at https://jombeelajar-api.taufikhamid.com (`/health`, docs at `/scalar/v1`). It checks Supabase tokens and connects as `postgres`, so row-level security doesn't apply to it and it checks permissions itself. It owns no migrations.
-- **This repo:** `supabase/migrations`, and `api/_lib/backend.ts`, which wraps the `/api/v1` endpoints.
+- **Functions:** `edubridge.api_*` score quizzes and check roles, called with the caller's own token. `bj_*` are their helpers, and nobody can call those directly. They replaced JomBeelajar-API, a separate server on Render, on 2026-12-28.
+- **This repo:** `supabase/migrations`, and `api/_lib/backend.ts`, which wraps those functions and the public reads.
 
 ## Tables
 `subjects → chapters → topics → quizzes → questions → answers`
@@ -39,8 +39,8 @@ On for every table.
 | Data | Read | Write from a browser |
 |---|---|---|
 | Content, schools, career data | Everyone | Admins |
-| `answers` | Admins; other staff and authors go through JomBeelajar-API | Admins |
-| `quizzes` | Everyone | Admins can add; people can delete their own. Everything else goes through JomBeelajar-API |
+| `answers` | Admins; other staff and authors go through the `api_*` functions | Admins |
+| `quizzes` | Everyone | Admins can add; people can delete their own. Everything else goes through the `api_*` functions |
 | `quiz_attempts` | Own, or admin | Admins |
 | `user_topic_progress` | Own | Nobody |
 | `achievements` | Everyone | Nobody |
@@ -57,6 +57,7 @@ On for every table.
 | `strip_anonymous_author()` | Trigger on both comment tables: saves "Anonymous" as the name of an anonymous comment |
 | `my_comment_ids()` | The caller's own comments, so the app can offer Delete. Signed-in people only |
 | `trigger_update_school_stats()` | After changes to `quiz_attempts`, refreshes school statistics |
+| `api_*` | Playing, making and reviewing quizzes, the content tree, schools, badges, my progress. An error's HTTP status is its code: `PT403` is a 403. `api_submit_attempt` allows 30 attempts in 10 minutes |
 | `get_random_topic()` | Behind `/api/topics/random` |
 | `is_current_user_admin()`, `check_if_user_is_admin()` | Used by policies |
 | `jomid_joined_jombeelajar()` | Tells Jom ID whether someone has a profile here |
@@ -69,7 +70,6 @@ On for every table.
 ## Gotchas
 - The older migrations create tables in `public`, while the live ones are in `edubridge`, and some live columns are in no migration. A fresh database can't be rebuilt from this folder alone.
 - No foreign keys to other apps; only `auth.users` is shared.
-- Don't run `dotnet ef` against this database.
 - `quizzes.created_by` is text, unlike other user ids.
 - A quiz with attempts or questions can't be deleted until those are gone.
 - Guests can only open verified public quizzes. Anything that offers a quiz has to follow that.

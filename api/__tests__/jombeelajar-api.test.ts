@@ -1,125 +1,86 @@
+/** @jest-environment node */
 import {
-  getTopicQuizzes,
-  getQuizDetail,
-  submitAttempt,
-  getMyProgress,
   getLeaderboard,
+  getMyProgress,
+  getSchoolDetail,
+  getSchools,
+  getSubjectsList,
+  getTopicBreadcrumb,
+  getTopicQuizzes,
+  submitAttempt,
 } from '../_lib/backend';
 
-// These tests exercise JomBeelajar's own JomBeelajar API client in isolation: fetch is
-// mocked, so they assert that we build the right request (URL, method, headers,
-// body, query params) and parse/propagate responses correctly — without ever
-// hitting the live JomBeelajar API API.
-describe('JomBeelajar API API client (lib/jombeelajar-api)', () => {
-  const realFetch = global.fetch;
-  let fetchMock: jest.Mock;
+jest.mock('../_lib/http', () => ({ supabaseUrl: () => 'https://db.test', supabaseAnonKey: () => 'ANON' }));
 
-  beforeEach(() => {
-    fetchMock = jest.fn();
-    global.fetch = fetchMock as unknown as typeof fetch;
-  });
+// fetch is mocked: these check the request we build and how the reply is reshaped.
+const fetchMock = jest.fn();
+const realFetch = global.fetch;
+const reply = (body: unknown) => fetchMock.mockResolvedValue({ ok: true, status: 200, text: async () => JSON.stringify(body) });
+const sent = () => ({ url: fetchMock.mock.calls[0][0] as string, ...fetchMock.mock.calls[0][1] });
 
-  afterEach(() => {
-    global.fetch = realFetch;
-    jest.clearAllMocks();
-  });
+beforeEach(() => {
+  fetchMock.mockReset();
+  global.fetch = fetchMock as unknown as typeof fetch;
+});
+afterAll(() => {
+  global.fetch = realFetch;
+});
 
-  const mockOk = (body: unknown) =>
-    fetchMock.mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => body,
-      text: async () => JSON.stringify(body),
-    });
+it('lists only public, verified quizzes of a topic, with their question count', async () => {
+  reply([{ id: 'q1', topicId: 't1', name: 'Quiz', verified: true, difficulty: null, isPublic: true, questions: [{ count: 5 }] }]);
+  expect(await getTopicQuizzes('t1')).toEqual([
+    { id: 'q1', topicId: 't1', name: 'Quiz', verified: true, difficulty: null, isPublic: true, questionCount: 5 },
+  ]);
+  const { url, method, headers } = sent();
+  expect(method).toBe('GET');
+  expect(url).toMatch(/^https:\/\/db\.test\/rest\/v1\/quizzes\?/);
+  expect(url).toContain('topic_id=eq.t1&verified=is.true&is_public=is.true');
+  expect(headers['Accept-Profile']).toBe('edubridge');
+});
 
-  it('getTopicQuizzes hits the topic-quizzes path without an Authorization header', async () => {
-    mockOk([{ id: 'q1', topicId: 't123', name: 'Quiz 1', verified: true, questionCount: 5 }]);
+it('submits an attempt as the caller', async () => {
+  reply({ score: 80, xpAwarded: true });
+  const payload = { id: 'a1', answers: [{ questionId: 'q1', selectedAnswerIds: ['o1'] }], timeTaken: 42 };
+  expect((await submitAttempt('quiz9', payload, 'tok')).score).toBe(80);
+  const { url, method, headers, body } = sent();
+  expect(url).toBe('https://db.test/rest/v1/rpc/api_submit_attempt');
+  expect(method).toBe('POST');
+  expect(headers.Authorization).toBe('Bearer tok');
+  expect(JSON.parse(body)).toEqual({ p_quiz: 'quiz9', p_data: payload });
+});
 
-    const res = await getTopicQuizzes('t123');
+it('forwards the token for my progress', async () => {
+  reply([]);
+  await getMyProgress('tok');
+  expect(sent().headers.Authorization).toBe('Bearer tok');
+});
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, opts] = fetchMock.mock.calls[0];
-    expect(url).toEqual(expect.stringContaining('/api/v1/topics/t123/quizzes'));
-    expect(opts.headers).not.toHaveProperty('Authorization');
-    expect(res).toEqual([
-      { id: 'q1', topicId: 't123', name: 'Quiz 1', verified: true, questionCount: 5 },
-    ]);
-  });
+it('passes the leaderboard period and limit, with defaults', async () => {
+  reply([]);
+  await getLeaderboard(null, { period: 'weekly', limit: 50 });
+  await getLeaderboard(null);
+  expect(fetchMock.mock.calls.map((c) => JSON.parse(c[1].body))).toEqual([
+    { p_weekly: true, p_limit: 50 },
+    { p_weekly: false, p_limit: 20 },
+  ]);
+});
 
-  it('submitAttempt POSTs the answers with a Bearer token and JSON body', async () => {
-    mockOk({
-      attemptId: 'a1',
-      score: 80,
-      correctAnswers: 4,
-      totalQuestions: 5,
-      maxScore: 100,
-      xpAwarded: true,
-    });
-    const payload = {
-      answers: [{ questionId: 'q1', selectedAnswerIds: ['o1'] }],
-      timeTaken: 42,
-    };
+it('puts subjects in category, then order, then name', async () => {
+  const s = (name: string, categoryPriority: number | null, orderIndex: number) => ({ name, categoryPriority, orderIndex });
+  reply([s('A', null, 0), s('B', 1, 2), s('C', 1, 1)]);
+  expect((await getSubjectsList()).map((x) => x.name)).toEqual(['C', 'B', 'A']);
+});
 
-    const res = await submitAttempt('quiz9', payload, 'tok-abc');
+it('gives a school without statistics zeros', async () => {
+  reply([{ id: 's1', name: 'S', type: 'SMK', district: 'd', state: 's', stats: null }]);
+  expect(await getSchools()).toEqual([
+    { id: 's1', name: 'S', type: 'SMK', district: 'd', state: 's', averageScore: 0, participationRate: 0, activeStudents: 0 },
+  ]);
+  expect(await getSchoolDetail('s1')).toMatchObject({ averageScore: 0, stats: null });
+});
 
-    const [url, opts] = fetchMock.mock.calls[0];
-    expect(url).toEqual(expect.stringContaining('/api/v1/quizzes/quiz9/attempts'));
-    expect(opts.method).toBe('POST');
-    expect(opts.headers.Authorization).toBe('Bearer tok-abc');
-    expect(opts.headers['Content-Type']).toBe('application/json');
-    expect(JSON.parse(opts.body)).toEqual(payload);
-    expect(res.score).toBe(80);
-    expect(res.xpAwarded).toBe(true);
-  });
-
-  it('getMyProgress forwards the Bearer token', async () => {
-    mockOk([]);
-
-    await getMyProgress('tok-xyz');
-
-    const [url, opts] = fetchMock.mock.calls[0];
-    expect(url).toEqual(expect.stringContaining('/api/v1/me/progress'));
-    expect(opts.headers.Authorization).toBe('Bearer tok-xyz');
-  });
-
-  it('getLeaderboard builds period + limit query params', async () => {
-    mockOk([]);
-
-    await getLeaderboard(null, { period: 'weekly', limit: 50 });
-
-    const [url] = fetchMock.mock.calls[0];
-    expect(url).toEqual(expect.stringContaining('/api/v1/leaderboard?'));
-    expect(url).toEqual(expect.stringContaining('period=weekly'));
-    expect(url).toEqual(expect.stringContaining('limit=50'));
-  });
-
-  it('getLeaderboard omits the query string when given no options', async () => {
-    mockOk([]);
-
-    await getLeaderboard(null);
-
-    const [url] = fetchMock.mock.calls[0];
-    expect(url).toEqual(expect.stringContaining('/api/v1/leaderboard'));
-    expect(url).not.toContain('?');
-  });
-
-  it('omits the Authorization header when token is null', async () => {
-    mockOk({ id: 'q1', topicId: 't1', name: 'Q', verified: false, questions: [] });
-
-    await getQuizDetail('q1');
-
-    const [, opts] = fetchMock.mock.calls[0];
-    expect(opts.headers).not.toHaveProperty('Authorization');
-  });
-
-  it('throws with the status and path on a non-ok response', async () => {
-    fetchMock.mockResolvedValue({
-      ok: false,
-      status: 404,
-      json: async () => ({}),
-      text: async () => '{}',
-    });
-
-    await expect(getQuizDetail('missing')).rejects.toThrow('JomBeelajar API 404');
-  });
+it('reports a missing row as 404', async () => {
+  reply([]);
+  await expect(getTopicBreadcrumb('x')).rejects.toThrow('JomBeelajar API 404');
+  await expect(getSchoolDetail('x')).rejects.toThrow('JomBeelajar API 404');
 });

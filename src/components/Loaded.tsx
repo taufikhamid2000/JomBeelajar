@@ -7,7 +7,7 @@ import { ListSkeleton } from './Skeleton';
 import { EmptyState, Txt } from './ui';
 import { space } from '@/theme/tokens';
 
-/** The quiz server sleeps when idle, so a slow first load explains itself. */
+/** A slow load says it is still going. */
 function Waiting({ count }: { count: number }) {
   const { errors: t } = useT();
   const [slow, setSlow] = useState(false);
@@ -17,7 +17,7 @@ function Waiting({ count }: { count: number }) {
   }, []);
   return (
     <View style={{ gap: space.md }}>
-      {slow ? <Txt size="small" tone="muted" role="status">{t.waking}</Txt> : null}
+      {slow ? <Txt size="small" tone="muted" role="status">{t.slow}</Txt> : null}
       <ListSkeleton count={count} compact />
     </View>
   );

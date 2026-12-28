@@ -8,7 +8,7 @@ export const errors: typeof en = {
   generic: 'Ada masalah. Sila cuba lagi.',
   loadTitle: 'Tidak dapat dimuatkan',
   loadBody: 'Semak sambungan anda, kemudian cuba lagi.',
-  waking: 'Pelayan sedang dihidupkan. Muatan pertama mungkin mengambil masa kira-kira 30 saat.',
+  slow: 'Masih memuatkan. Ini mengambil masa lebih lama daripada biasa.',
   retry: 'Cuba lagi',
   notFound: 'Tidak dijumpai',
   notFoundBody: 'Mungkin sudah dipindahkan atau dibuang.',

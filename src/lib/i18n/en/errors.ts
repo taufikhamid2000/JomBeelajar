@@ -7,7 +7,7 @@ export const errors = {
   generic: 'Something went wrong. Please try again.',
   loadTitle: 'Couldn’t load this',
   loadBody: 'Check your connection, then try again.',
-  waking: 'Waking up the server. The first load can take about 30 seconds.',
+  slow: 'Still loading. This is taking longer than usual.',
   retry: 'Try again',
   notFound: 'We couldn’t find that',
   notFoundBody: 'It may have moved or been removed.',
