@@ -22,6 +22,12 @@ Use the tokens in `src/theme/tokens.ts` and the components in `src/components/ui
 
 Guests can browse and play. When you add a screen, put it under `src/app/(tabs)`, add it to `PAGES` in `(tabs)/_layout.tsx` if it is not on the bottom bar, wrap it in `Protected` if it needs an account (or `AdminPage` for staff), key it by its params if it is dynamic, and add a rewrite in `vercel.json` for each dynamic route. Top-level pages go in `src/lib/navPages.ts`.
 
+Settings work the same in every Jom app, however few there are:
+- `/settings` is only a list (`src/components/SettingsList.tsx`), one row per page, with the current value beside it where that helps.
+- Each setting is its own page at `/settings/<name>`, wrapped in `src/components/SettingsPage.tsx`. No collapsible groups on the Settings screen.
+- The usual pages are `general` (theme, language), `account` (Jom ID, sign in or out) and `app` (install, updates; web only). Add the app's own pages beside them, and list each new page in `PAGES` in `src/app/(tabs)/_layout.tsx`.
+- Change these two components in all the apps or not at all.
+
 # Strings and data
 
 English and Bahasa Melayu live in `src/lib/i18n/{en,ms}/<feature>.ts`; every key goes in both. The staff area, the legal pages and the career and pathway content are English only.

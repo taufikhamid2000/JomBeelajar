@@ -38,6 +38,9 @@ const PUBLIC: [string, string | RegExp][] = [
   ['/education-pathway', 'Education pathway'],
   ['/rewards', 'Rewards'],
   ['/settings', 'Settings'],
+  ['/settings/general', 'General'],
+  ['/settings/account', 'Account'],
+  ['/settings/app', 'App'],
   ['/more', 'More'],
 ];
 
@@ -94,12 +97,12 @@ test('career and pathway details open', async ({ page }) => {
 });
 
 test('language and theme can be switched', async ({ page }) => {
-  await page.goto('/settings');
+  await page.goto('/settings/general');
   await page.getByRole('button', { name: 'Bahasa Melayu' }).click();
-  await expect(heading(page, 'Tetapan')).toBeVisible();
+  await expect(heading(page, 'Umum')).toBeVisible();
   await page.getByRole('button', { name: 'Gelap' }).click();
   await page.reload();
-  await expect(heading(page, 'Tetapan')).toBeVisible();
+  await expect(heading(page, 'Umum')).toBeVisible();
 });
 
 test.describe('signed in', () => {

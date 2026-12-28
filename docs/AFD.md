@@ -1,7 +1,7 @@
 # JomBeelajar: App Flow (AFD)
 
 ## Route map
-- **Anyone:** `/` (landing for guests, courses when signed in), `/auth`, `/auth/logout`, `/dashboard`, quiz browsing and play, `/leaderboard`, `/leaderboard/schools`, `/schools/[id]`, `/profile/[userId]`, `/career-guidance`, `/career-guidance/contribute`, `/education-pathway`, `/rewards`, `/settings`, `/more`, `/about`, `/api-docs`, `/privacy`, `/terms`
+- **Anyone:** `/` (landing for guests, courses when signed in), `/auth`, `/auth/logout`, `/dashboard`, quiz browsing and play, `/leaderboard`, `/leaderboard/schools`, `/schools/[id]`, `/profile/[userId]`, `/career-guidance`, `/career-guidance/contribute`, `/education-pathway`, `/rewards`, `/settings` (a list), `/settings/general`, `/settings/account`, `/settings/app`, `/more`, `/about`, `/api-docs`, `/privacy`, `/terms`
 - **Signed in:** `/profile`, `/quiz/[subject]/[topic]/create`, `.../[quizId]/questions`. Guests go to `/auth?redirect=…` and come back.
 - **Teachers, moderators, admins:** `/admin`, `/admin/quizzes` (`all`, `pending`, `new`, `[quizId]/audit`, `preview`, `questions`)
 - **Moderators, admins:** `/admin/content`, `/admin/content/[kind]/[id]`, `/admin/achievements`
