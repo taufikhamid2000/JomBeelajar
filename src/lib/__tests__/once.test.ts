@@ -28,6 +28,17 @@ test('a call that throws keeps the id for the next try', async () => {
   expect((await once('c', 1, async () => ({ error: null }))).id).toBe(id);
 });
 
+test('the same thing saved twice at once is two rows, and each keeps its own id when it fails', async () => {
+  const ids: string[] = [];
+  const send = (error: typeof lost | null) => async (id: string) => (ids.push(id), { error });
+  await Promise.all([once('e', '+1', send(lost)), once('e', '+1', send(lost))]);
+  expect(ids[0]).not.toBe(ids[1]);
+  await Promise.all([once('e', '+1', send(null)), once('e', '+1', send(null))]);
+  expect(new Set(ids).size).toBe(2);
+  await once('e', '+1', send(null));
+  expect(new Set(ids).size).toBe(3);
+});
+
 test('a save in two steps can be sent again: steps that got through are skipped', async () => {
   const saved = new Set<string>();
   const insert = (table: string, id: string) => {

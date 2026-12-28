@@ -5,7 +5,8 @@
  */
 
 const KEEP_MS = 10 * 60_000;
-const failed = new Map<string, { id: string; at: number }>();
+/** Ids of saves that failed, per content. A list: the same thing can fail more than once, such as three quick taps on +1. */
+const failed = new Map<string, { id: string; at: number }[]>();
 
 /** A random v4 id. Plain http pages and the phone builds have no crypto.randomUUID. */
 export function newId(): string {
@@ -28,17 +29,25 @@ export const landed = (error: Failure | null) => !error || alreadySaved(error);
 export const partId = (id: string, n: number) => id.slice(0, 24) + n.toString(16).padStart(12, '0');
 
 /**
- * Runs `send` with an id that stays the same while the same `content` is being retried.
- * `name` keeps different kinds of saves apart. A repeat of a save that worked counts as saved.
+ * Runs `send` with an id that is used again when the same `content` is sent after a failure.
+ * `name` keeps different kinds of saves apart. A repeat of a save that got through counts as saved.
+ * Two saves of the same thing at the same moment are two saves.
  */
 export async function once<E extends Failure>(name: string, content: unknown, send: (id: string) => PromiseLike<{ error: E | null }>): Promise<{ id: string; error: E | null }> {
   const key = `${name}:${JSON.stringify(content)}`;
-  const before = failed.get(key);
-  const id = before && Date.now() - before.at < KEEP_MS ? before.id : newId();
-  // Kept before sending, so a call that throws leaves the id for the next try too.
-  failed.set(key, { id, at: Date.now() });
-  const { error } = await send(id);
-  if (error && !(before?.id === id && alreadySaved(error))) return { id, error };
-  failed.delete(key);
-  return { id, error: null };
+  const waiting = (failed.get(key) ?? []).filter((f) => Date.now() - f.at < KEEP_MS);
+  const retry = waiting.pop();
+  if (waiting.length) failed.set(key, waiting);
+  else failed.delete(key);
+  const id = retry?.id ?? newId();
+  const keep = () => failed.set(key, [...(failed.get(key) ?? []), { id, at: Date.now() }]);
+  try {
+    const { error } = await send(id);
+    if (!error || (retry && alreadySaved(error))) return { id, error: null };
+    keep();
+    return { id, error };
+  } catch (e) {
+    keep();
+    throw e;
+  }
 }

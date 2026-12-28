@@ -13,10 +13,8 @@ export function useLeaveGuard(dirty: boolean): () => void {
   const confirm = useConfirm();
   const t = useT().common;
   const [off, setOff] = useState(false);
-  // Pages in tabs stay mounted: once the form is clean again, the next edit is guarded again.
-  useEffect(() => {
-    if (!dirty) setOff(false);
-  }, [dirty]);
+  // Pages in tabs stay mounted: after a save, the next edit is guarded again.
+  useEffect(() => setOff(false), [dirty]);
   const disable = usePreventRemove(dirty && !off, async ({ repeat }) => {
     if (!(await confirm({ title: t.discardTitle, message: t.discardBody, confirmLabel: t.discard }))) return;
     setOff(true);
