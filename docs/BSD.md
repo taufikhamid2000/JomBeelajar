@@ -24,7 +24,7 @@ The live database is the authority. Checked against it on 2026-12-24.
 | `user_roles` | user_id (unique), role | `user`, `moderator` or `admin` |
 | `achievements`, `achievement_catalog` | title, description, icon, type, progress | Awards keep their own copy of the catalog text |
 | `schools`, `school_stats`, `school_stats_history` | details, averages, monthly snapshots | |
-| `career_comments`, `pathway_comments` | career_id or pathway_id, user_id, author_name, comment, is_anonymous | Ids refer to `src/lib/content` |
+| `career_comments`, `pathway_comments` | career_id or pathway_id, user_id, author_name, comment, is_anonymous | Ids refer to `src/lib/content`. Anonymous ones never keep a name |
 | `career_pathways`, `career_subject_requirements` | | Not read by the app, which uses `src/lib/content` |
 | `quiz_audit_comments`, `question_audit_comments`, `answer_audit_comments`, `quiz_verification_log` | | Review trail |
 | `site_config` | id, config | `general` and `gamification`; saved from the staff area, not read yet |
@@ -46,7 +46,7 @@ On for every table.
 | `achievements` | Everyone | Nobody |
 | `user_profiles` | Everyone | Own name, photo, school and visibility |
 | `user_roles` | Own | Nobody; admins use `/api/admin/users` |
-| Comments | Everyone | Add, and change or delete your own |
+| Comments | Everyone, except `user_id`, which nobody can read | Add, and change or delete your own |
 | `system_logs` | Own, or admin | Admins can delete |
 | `site_config` | Everyone | Admins can update |
 
@@ -54,6 +54,8 @@ On for every table.
 | Name | Purpose |
 |---|---|
 | `lock_user_profile_columns()` | Trigger on `user_profiles`. For browser roles, refuses changes to XP, level, streak, account status and school role, and to a teacher's school; new rows start from zero |
+| `strip_anonymous_author()` | Trigger on both comment tables: saves "Anonymous" as the name of an anonymous comment |
+| `my_comment_ids()` | The caller's own comments, so the app can offer Delete. Signed-in people only |
 | `trigger_update_school_stats()` | After changes to `quiz_attempts`, refreshes school statistics |
 | `get_random_topic()` | Behind `/api/topics/random` |
 | `is_current_user_admin()`, `check_if_user_is_admin()` | Used by policies |
